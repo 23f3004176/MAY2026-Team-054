@@ -1,0 +1,29 @@
+<script setup>
+defineProps({ title: String })
+const emit = defineEmits(['close'])
+</script>
+
+<template>
+  <teleport to="body">
+    <div class="modal-scrim" @click.self="emit('close')">
+      <div class="modal">
+        <div class="row-between mb-16">
+          <h3 class="card-title">{{ title }}</h3>
+          <button class="icon-btn" @click="emit('close')">✕</button>
+        </div>
+        <slot />
+      </div>
+    </div>
+  </teleport>
+</template>
+
+<style scoped>
+.modal-scrim { position: fixed; inset: 0; background: rgba(15,18,40,0.5); z-index: 100; display: flex; align-items: flex-end; justify-content: center; padding: 0; }
+.modal { background: #fff; width: 100%; max-width: 520px; border-radius: 20px 20px 0 0; padding: 20px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); animation: up .2s ease; }
+.icon-btn { background: transparent; border: none; font-size: 1.1rem; cursor: pointer; color: var(--c-text-soft); }
+@keyframes up { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (min-width: 720px) {
+  .modal-scrim { align-items: center; padding: 20px; }
+  .modal { border-radius: 18px; }
+}
+</style>
