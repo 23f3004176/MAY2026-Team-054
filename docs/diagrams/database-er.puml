@@ -1,0 +1,225 @@
+@startuml Habitia Database ER Diagram
+!theme plain
+!define table(x) class x << (T,#FFEEEE) >>
+
+table(users) {
+  id SERIAL PK
+  name VARCHAR(100)
+  email VARCHAR(100) UK
+  phone VARCHAR(20)
+  role VARCHAR(20)
+  flat_id INT FK
+  password_hash VARCHAR(255)
+  created_at TIMESTAMP
+}
+
+table(flats) {
+  id SERIAL PK
+  block VARCHAR(10)
+  flat_number VARCHAR(10)
+  owner_name VARCHAR(100)
+  occupied BOOLEAN
+}
+
+table(expenses) {
+  id SERIAL PK
+  date DATE
+  title VARCHAR(200)
+  category VARCHAR(50)
+  vendor VARCHAR(100)
+  amount DECIMAL(12,2)
+  receipt_url TEXT
+  ai_categorized BOOLEAN
+  flagged BOOLEAN
+  recorded_by INT FK
+  created_at TIMESTAMP
+}
+
+table(maintenance_dues) {
+  id SERIAL PK
+  resident_id INT FK
+  month VARCHAR(20)
+  amount DECIMAL(10,2)
+  status VARCHAR(20)
+  due_date DATE
+  paid_on DATE
+  payment_method VARCHAR(20)
+  transaction_ref VARCHAR(100)
+  created_at TIMESTAMP
+}
+
+table(visitors) {
+  id SERIAL PK
+  name VARCHAR(100)
+  flat_id INT FK
+  purpose VARCHAR(100)
+  otp VARCHAR(10)
+  status VARCHAR(20)
+  entry_time TIMESTAMP
+  exit_time TIMESTAMP
+  pre_approved BOOLEAN
+  approved_by INT FK
+  created_at TIMESTAMP
+}
+
+table(pre_approvals) {
+  id SERIAL PK
+  resident_id INT FK
+  name VARCHAR(100)
+  purpose VARCHAR(100)
+  valid_until DATE
+  recurring BOOLEAN
+  code VARCHAR(20)
+  created_at TIMESTAMP
+}
+
+table(couriers) {
+  id SERIAL PK
+  company VARCHAR(100)
+  flat_id INT FK
+  status VARCHAR(20)
+  logged_at TIMESTAMP
+  collected_at TIMESTAMP
+  collected_by INT FK
+  notes TEXT
+}
+
+table(complaints) {
+  id SERIAL PK
+  title VARCHAR(200)
+  category VARCHAR(50)
+  flat_id INT FK
+  resident_id INT FK
+  status VARCHAR(30)
+  priority VARCHAR(20)
+  assignee VARCHAR(100)
+  remarks TEXT
+  ai_routed BOOLEAN
+  created_at TIMESTAMP
+  updated_at TIMESTAMP
+}
+
+table(announcements) {
+  id SERIAL PK
+  title VARCHAR(200)
+  body TEXT
+  date DATE
+  pinned BOOLEAN
+  author_id INT FK
+  created_at TIMESTAMP
+}
+
+table(documents) {
+  id SERIAL PK
+  name VARCHAR(200)
+  type VARCHAR(20)
+  size VARCHAR(20)
+  date DATE
+  category VARCHAR(50)
+  file_url TEXT
+  uploaded_by INT FK
+}
+
+table(polls) {
+  id SERIAL PK
+  question TEXT
+  closes DATE
+  status VARCHAR(20)
+  created_by INT FK
+  created_at TIMESTAMP
+}
+
+table(poll_options) {
+  id SERIAL PK
+  poll_id INT FK
+  text VARCHAR(200)
+  votes INT DEFAULT 0
+}
+
+table(poll_votes) {
+  id SERIAL PK
+  poll_id INT FK
+  option_id INT FK
+  user_id INT FK
+  voted_at TIMESTAMP
+}
+
+table(staff) {
+  id SERIAL PK
+  name VARCHAR(100)
+  role VARCHAR(50)
+  shift VARCHAR(30)
+  present BOOLEAN
+  phone VARCHAR(20)
+  managed_by INT FK
+}
+
+table(meter_readings) {
+  id SERIAL PK
+  block VARCHAR(20)
+  unit VARCHAR(10)
+  previous DECIMAL(10,2)
+  current DECIMAL(10,2)
+  month VARCHAR(20)
+  recorded_by INT FK
+  recorded_at TIMESTAMP
+}
+
+table(work_items) {
+  id SERIAL PK
+  title VARCHAR(200)
+  vendor VARCHAR(100)
+  progress INT
+  due DATE
+  status VARCHAR(20)
+  assigned_by INT FK
+  created_at TIMESTAMP
+}
+
+table(chatbot_logs) {
+  id SERIAL PK
+  user_id INT FK
+  query TEXT
+  response TEXT
+  category VARCHAR(50)
+  created_at TIMESTAMP
+}
+
+table(notifications) {
+  id SERIAL PK
+  user_id INT FK
+  type VARCHAR(30)
+  title VARCHAR(200)
+  body TEXT
+  read BOOLEAN
+  created_at TIMESTAMP
+}
+
+' === Relationships ===
+users }o--|| flats : "resides in"
+users ||--o{ expenses : "records"
+users ||--o{ maintenance_dues : "pays"
+users ||--o{ visitors : "approves"
+users ||--o{ pre_approvals : "creates"
+users ||--o{ complaints : "raises"
+users ||--o{ announcements : "publishes"
+users ||--o{ documents : "uploads"
+users ||--o{ polls : "creates"
+users ||--o{ staff : "manages"
+users ||--o{ meter_readings : "records"
+users ||--o{ work_items : "assigns"
+users ||--o{ chatbot_logs : "queries"
+users ||--o{ notifications : "receives"
+
+flats ||--o{ visitors : "receives"
+flats ||--o{ couriers : "gets"
+flats ||--o{ complaints : "associated with"
+
+polls ||--o{ poll_options : "has"
+poll_votes }o--|| polls : "belongs to"
+poll_votes }o--|| poll_options : "votes for"
+poll_votes }o--|| users : "cast by"
+
+visitors }o--|| pre_approvals : "may be linked"
+
+@enduml

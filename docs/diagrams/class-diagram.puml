@@ -1,0 +1,231 @@
+@startuml Habitia Class Diagram
+!theme plain
+
+' === Abstract / Base ===
+abstract class User {
+  - id: int
+  - name: string
+  - email: string
+  - phone: string
+  - role: string
+  + login(): void
+  + logout(): void
+}
+
+class Resident {
+  - flatNumber: string
+  - block: string
+  + payMaintenance(): void
+  + raiseComplaint(): void
+  + preApproveVisitor(): void
+  + voteInPoll(): void
+}
+
+class SocietySecretary {
+  - department: string
+  + postAnnouncement(): void
+  + manageStaff(): void
+  + updateComplaint(): void
+  + viewReports(): void
+}
+
+class Treasurer {
+  - employeeId: string
+  + recordExpense(): void
+  + generateReport(): void
+  + scanReceipt(): void
+}
+
+class SecurityGuard {
+  - shift: string
+  - gate: string
+  + verifyVisitorOTP(): void
+  + logCourier(): void
+  + viewPreApprovals(): void
+}
+
+class CommitteeMember {
+  - designation: string
+  + reviewFinances(): void
+  + voteOnMatters(): void
+  + viewReports(): void
+}
+
+' === Finance ===
+class Expense {
+  - id: int
+  - date: date
+  - title: string
+  - category: string
+  - vendor: string
+  - amount: float
+  - aiCategorized: bool
+  - flagged: bool
+  + categorize(): void
+}
+
+class MaintenanceDue {
+  - id: int
+  - month: string
+  - amount: float
+  - status: string
+  - dueDate: date
+  - paidOn: date
+  - method: string
+  + markPaid(): void
+}
+
+class CollectionStats {
+  - collected: float
+  - expected: float
+  - defaulters: int
+  + calculateRate(): float
+}
+
+' === Security ===
+class Visitor {
+  - id: int
+  - name: string
+  - flat: string
+  - purpose: string
+  - otp: string
+  - status: string
+  - time: string
+  - preApproved: bool
+  + verifyOTP(): bool
+  + markInside(): void
+}
+
+class PreApproval {
+  - id: int
+  - name: string
+  - purpose: string
+  - validUntil: date
+  - recurring: bool
+  - code: string
+  + generateCode(): string
+}
+
+class Courier {
+  - id: int
+  - company: string
+  - flat: string
+  - status: string
+  - time: string
+  + markCollected(): void
+}
+
+' === Complaints ===
+class Complaint {
+  - id: int
+  - title: string
+  - category: string
+  - flat: string
+  - status: string
+  - priority: string
+  - created: date
+  - assignee: string
+  - remarks: string
+  - aiRouted: bool
+  + assignVendor(): void
+  + updateStatus(): void
+}
+
+' === Community ===
+class Announcement {
+  - id: int
+  - title: string
+  - body: string
+  - date: date
+  - pinned: bool
+  - author: string
+  + pin(): void
+}
+
+class Document {
+  - id: int
+  - name: string
+  - type: string
+  - size: string
+  - date: date
+  - category: string
+}
+
+class Poll {
+  - id: int
+  - question: string
+  - closes: date
+  - status: string
+  - voted: bool
+  + vote(): void
+  + close(): void
+}
+
+class PollOption {
+  - id: int
+  - text: string
+  - votes: int
+}
+
+' === Operations ===
+class Staff {
+  - id: int
+  - name: string
+  - role: string
+  - shift: string
+  - present: bool
+  - phone: string
+  + toggleAttendance(): void
+}
+
+class MeterReading {
+  - id: int
+  - block: string
+  - unit: string
+  - previous: float
+  - current: float
+  - month: string
+  + calculateUsage(): float
+}
+
+class WorkItem {
+  - id: int
+  - title: string
+  - vendor: string
+  - progress: int
+  - due: date
+  - status: string
+  + updateProgress(): void
+}
+
+' === Relations ===
+
+User <|-- Resident
+User <|-- SocietySecretary
+User <|-- Treasurer
+User <|-- SecurityGuard
+User <|-- CommitteeMember
+
+Resident "1" -- "0..*" Complaint : raises
+Resident "1" -- "0..*" PreApproval : creates
+Resident "1" -- "0..*" MaintenanceDue : pays
+
+SocietySecretary "1" -- "0..*" Announcement : publishes
+SocietySecretary "1" -- "0..*" Staff : manages
+SocietySecretary "1" -- "0..*" WorkItem : tracks
+
+Treasurer "1" -- "0..*" Expense : records
+Treasurer "1" -- "0..*" MaintenanceDue : manages
+
+SecurityGuard "1" -- "0..*" Visitor : verifies
+SecurityGuard "1" -- "0..*" Courier : logs
+
+CommitteeMember "1" -- "0..*" Poll : creates
+
+Complaint "1" -- "0..1" Expense : may generate
+
+Poll "1" -- "1..*" PollOption : contains
+
+CollectionStats -- MaintenanceDue : aggregates
+
+@enduml
