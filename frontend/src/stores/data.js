@@ -1,0 +1,174 @@
+import { defineStore } from 'pinia'
+
+let _id = 1000
+const uid = () => ++_id
+const today = '2026-06-30'
+
+export const useDataStore = defineStore('data', {
+  state: () => ({
+    society: { name: 'Green Valley Heights', flats: 240, occupied: 228 },
+
+    // ----- Epic 1: Finance -----
+    expenses: [
+      { id: uid(), date: '2026-06-26', title: 'Lift annual maintenance', category: 'Maintenance', vendor: 'OtisCare', amount: 18500, aiCategorized: true },
+      { id: uid(), date: '2026-06-22', title: 'Security staff salaries', category: 'Salaries', vendor: 'SecureForce', amount: 96000, aiCategorized: true },
+      { id: uid(), date: '2026-06-18', title: 'Common-area electricity', category: 'Utilities', vendor: 'State Power', amount: 42300, aiCategorized: true },
+      { id: uid(), date: '2026-06-12', title: 'Diwali decoration & event', category: 'Events', vendor: 'EventCo', amount: 27000, aiCategorized: false },
+      { id: uid(), date: '2026-06-05', title: 'Plumbing repairs Block C', category: 'Repairs', vendor: 'FixIt Plumbers', amount: 8200, aiCategorized: true, flagged: true },
+    ],
+    // resident maintenance dues
+    dues: [
+      { id: uid(), month: 'Jun 2026', amount: 4500, status: 'pending', dueDate: '2026-07-05' },
+      { id: uid(), month: 'May 2026', amount: 4500, status: 'paid', paidOn: '2026-05-03', method: 'UPI' },
+      { id: uid(), month: 'Apr 2026', amount: 4500, status: 'paid', paidOn: '2026-04-04', method: 'Card' },
+    ],
+    collectionStats: { collected: 982500, expected: 1080000, defaulters: 18 },
+
+    // ----- Epic 2: Security & Visitors -----
+    visitors: [
+      { id: uid(), name: 'Amazon Delivery', flat: 'B-1204', purpose: 'Delivery', otp: '4821', status: 'awaiting', time: '10:42 AM', preApproved: true },
+      { id: uid(), name: 'Suresh (Plumber)', flat: 'A-0902', purpose: 'Service', otp: '7390', status: 'verified', time: '09:15 AM', preApproved: true },
+      { id: uid(), name: 'Guest — Mr. Khanna', flat: 'B-1204', purpose: 'Personal', otp: '1156', status: 'inside', time: '08:50 AM', preApproved: false },
+    ],
+    preApprovals: [
+      { id: uid(), name: 'House Help — Lakshmi', purpose: 'Daily help', validUntil: '2026-12-31', recurring: true, code: 'GV-2291' },
+      { id: uid(), name: 'Birthday Guests (6)', purpose: 'Personal', validUntil: '2026-07-02', recurring: false, code: 'GV-8830' },
+    ],
+    couriers: [
+      { id: uid(), company: 'Flipkart', flat: 'A-0902', status: 'collected', time: 'Yesterday 6:10 PM' },
+      { id: uid(), company: 'Blue Dart', flat: 'B-1204', status: 'at-gate', time: 'Today 10:40 AM' },
+    ],
+
+    // ----- Epic 3: Complaints -----
+    complaints: [
+      { id: uid(), title: 'Water leakage in basement parking', category: 'Plumbing', flat: 'B-1204', status: 'in-progress', priority: 'high', created: '2026-06-27', assignee: 'FixIt Plumbers', remarks: 'Technician scheduled for tomorrow.', aiRouted: true },
+      { id: uid(), title: 'Corridor light not working — 12th floor', category: 'Electrical', flat: 'B-1204', status: 'resolved', priority: 'medium', created: '2026-06-20', assignee: 'BrightSpark Electricals', remarks: 'Replaced LED fixture.', aiRouted: true },
+      { id: uid(), title: 'Noise complaint — late night', category: 'Other', flat: 'A-0902', status: 'open', priority: 'low', created: '2026-06-29', assignee: null, remarks: '', aiRouted: false },
+    ],
+    complaintCategories: ['Plumbing', 'Electrical', 'Housekeeping', 'Security', 'Lift', 'Other'],
+
+    // ----- Epic 4: Community -----
+    announcements: [
+      { id: uid(), title: 'Water supply maintenance', body: 'Water supply will be interrupted on 2 July from 10 AM to 1 PM for tank cleaning.', date: '2026-06-29', pinned: true, author: 'Society Secretary' },
+      { id: uid(), title: 'AGM scheduled', body: 'The Annual General Meeting is on 14 July at 6 PM in the clubhouse. Agenda attached in Documents.', date: '2026-06-25', pinned: false, author: 'Society Secretary' },
+      { id: uid(), title: 'New gym equipment installed', body: 'The clubhouse gym now has new treadmills and free weights. Open 5 AM–10 PM.', date: '2026-06-18', pinned: false, author: 'Committee' },
+    ],
+    documents: [
+      { id: uid(), name: 'Society Bye-laws 2026.pdf', type: 'PDF', size: '2.1 MB', date: '2026-01-10', category: 'Legal' },
+      { id: uid(), name: 'AGM Agenda — Jul 2026.pdf', type: 'PDF', size: '480 KB', date: '2026-06-25', category: 'Meetings' },
+      { id: uid(), name: 'May 2026 Financial Report.pdf', type: 'PDF', size: '1.2 MB', date: '2026-06-02', category: 'Finance' },
+      { id: uid(), name: 'Fire Safety Guidelines.pdf', type: 'PDF', size: '900 KB', date: '2026-03-15', category: 'Safety' },
+    ],
+    polls: [
+      {
+        id: uid(), question: 'Should we install EV charging points in the parking?', closes: '2026-07-10', status: 'open',
+        options: [{ text: 'Yes, fund from corpus', votes: 86 }, { text: 'Yes, pay-per-use', votes: 54 }, { text: 'No', votes: 12 }],
+        voted: false,
+      },
+      {
+        id: uid(), question: 'Preferred vendor for annual painting?', closes: '2026-06-20', status: 'closed',
+        options: [{ text: 'ColorPro', votes: 120 }, { text: 'PaintMasters', votes: 64 }],
+        voted: true,
+      },
+    ],
+
+    // ----- Epic 5: Operations -----
+    staff: [
+      { id: uid(), name: 'Lakshmi Devi', role: 'Housekeeping', shift: 'Morning', present: true, phone: '98xxxx1023' },
+      { id: uid(), name: 'Ganesh Rao', role: 'Gardener', shift: 'Morning', present: true, phone: '98xxxx7741' },
+      { id: uid(), name: 'Ramesh Yadav', role: 'Security', shift: 'Day', present: true, phone: '98xxxx5562' },
+      { id: uid(), name: 'Sunil Kumar', role: 'Electrician', shift: 'On-call', present: false, phone: '98xxxx9098' },
+    ],
+    meters: [
+      { id: uid(), block: 'Block A — Water', unit: 'kL', prev: 1420, curr: 1512, month: 'Jun 2026' },
+      { id: uid(), block: 'Block A — Electricity', unit: 'kWh', prev: 28400, curr: 30210, month: 'Jun 2026' },
+      { id: uid(), block: 'Block B — Water', unit: 'kL', prev: 1180, curr: 1265, month: 'Jun 2026' },
+    ],
+    workItems: [
+      { id: uid(), title: 'Repaint Block C exterior', vendor: 'ColorPro', progress: 60, due: '2026-07-15', status: 'in-progress' },
+      { id: uid(), title: 'Lift modernization — Tower B', vendor: 'OtisCare', progress: 25, due: '2026-08-30', status: 'in-progress' },
+      { id: uid(), title: 'Garden landscaping', vendor: 'GreenThumb', progress: 100, due: '2026-06-10', status: 'done' },
+    ],
+  }),
+
+  getters: {
+    totalExpenses: (s) => s.expenses.reduce((a, e) => a + e.amount, 0),
+    pendingDues: (s) => s.dues.filter((d) => d.status === 'pending'),
+    pendingDuesTotal() { return this.pendingDues.reduce((a, d) => a + d.amount, 0) },
+    openComplaints: (s) => s.complaints.filter((c) => c.status !== 'resolved'),
+    visitorsAwaiting: (s) => s.visitors.filter((v) => v.status === 'awaiting'),
+    expenseByCategory: (s) => {
+      const m = {}
+      s.expenses.forEach((e) => { m[e.category] = (m[e.category] || 0) + e.amount })
+      return Object.entries(m).map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount)
+    },
+  },
+
+  actions: {
+    // Finance
+    addExpense(payload) {
+      this.expenses.unshift({ id: uid(), date: today, aiCategorized: !!payload.aiCategorized, ...payload })
+    },
+    payDue(id, method) {
+      const d = this.dues.find((x) => x.id === id)
+      if (d) { d.status = 'paid'; d.paidOn = today; d.method = method; this.collectionStats.collected += d.amount }
+    },
+
+    // Visitors
+    verifyVisitor(id, otp) {
+      const v = this.visitors.find((x) => x.id === id)
+      if (v && v.otp === otp) { v.status = 'verified'; return true }
+      return false
+    },
+    visitorInside(id) { const v = this.visitors.find((x) => x.id === id); if (v) v.status = 'inside' },
+    addVisitor(payload) {
+      this.visitors.unshift({ id: uid(), otp: String(Math.floor(1000 + (this.visitors.length * 137) % 9000)), status: 'awaiting', time: 'Just now', preApproved: false, ...payload })
+    },
+    addPreApproval(payload) {
+      const code = 'GV-' + (1000 + this.preApprovals.length * 73)
+      this.preApprovals.unshift({ id: uid(), code, recurring: false, ...payload })
+    },
+    addCourier(payload) { this.couriers.unshift({ id: uid(), status: 'at-gate', time: 'Just now', ...payload }) },
+    collectCourier(id) { const c = this.couriers.find((x) => x.id === id); if (c) c.status = 'collected' },
+
+    // Complaints
+    addComplaint(payload) {
+      // simulated AI smart routing
+      const routing = {
+        Plumbing: 'FixIt Plumbers', Electrical: 'BrightSpark Electricals',
+        Lift: 'OtisCare', Housekeeping: 'CleanCo', Security: 'SecureForce', Other: null,
+      }
+      this.complaints.unshift({
+        id: uid(), status: 'open', created: today, remarks: '',
+        assignee: routing[payload.category] ?? null, aiRouted: !!routing[payload.category],
+        ...payload,
+      })
+    },
+    updateComplaint(id, { status, remarks, assignee }) {
+      const c = this.complaints.find((x) => x.id === id)
+      if (!c) return
+      if (status) c.status = status
+      if (remarks !== undefined) c.remarks = remarks
+      if (assignee !== undefined) c.assignee = assignee
+    },
+
+    // Community
+    addAnnouncement(payload) { this.announcements.unshift({ id: uid(), date: today, pinned: false, author: 'Society Secretary', ...payload }) },
+    votePoll(pollId, optionIndex) {
+      const p = this.polls.find((x) => x.id === pollId)
+      if (p && !p.voted && p.status === 'open') { p.options[optionIndex].votes++; p.voted = true }
+    },
+    addPoll(payload) {
+      this.polls.unshift({ id: uid(), status: 'open', voted: false, options: payload.options.map((t) => ({ text: t, votes: 0 })), question: payload.question, closes: payload.closes })
+    },
+
+    // Operations
+    toggleStaffPresent(id) { const m = this.staff.find((x) => x.id === id); if (m) m.present = !m.present },
+    addStaff(payload) { this.staff.push({ id: uid(), present: true, ...payload }) },
+    updateMeter(id, curr) { const m = this.meters.find((x) => x.id === id); if (m) m.curr = curr },
+    updateWorkProgress(id, progress) {
+      const w = this.workItems.find((x) => x.id === id)
+      if (w) { w.progress = progress; w.status = progress >= 100 ? 'done' : 'in-progress' }
+    },
+  },
+})
