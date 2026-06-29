@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useDataStore } from '@/stores/data'
 import { navForRole } from '@/config/roles'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const auth = useAuthStore()
 const data = useDataStore()
@@ -31,6 +32,12 @@ const pageTitle = computed(() => {
 
 // simple notification count for the bell
 const notifCount = computed(() => data.visitorsAwaiting.length + data.openComplaints.length)
+const initials = computed(() => auth.profile?.name
+  ?.split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((part) => part[0])
+  .join('') || 'H')
 
 function go(to) { router.push(to); drawerOpen.value = false }
 function logout() { auth.logout(); router.push({ name: 'login' }) }
@@ -41,7 +48,7 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
     <!-- Desktop sidebar -->
     <aside class="sidebar">
       <div class="brand">
-        <span class="brand-logo">🏠</span>
+        <span class="brand-logo"><IconSymbol name="building" :size="22" /></span>
         <div>
           <div class="brand-name">Habitia</div>
           <div class="brand-sub">{{ data.society.name }}</div>
@@ -55,13 +62,14 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
             class="side-link" :class="{ active: route.path === item.to }"
             @click="go(item.to)"
           >
-            <span class="side-ico">{{ item.icon }}</span>{{ item.label }}
+            <span class="side-ico"><IconSymbol :name="item.icon" :size="18" /></span>
+            {{ item.label }}
           </button>
         </template>
       </nav>
       <div class="side-foot">
         <div class="profile">
-          <span class="avatar">{{ auth.profile.icon }}</span>
+          <span class="avatar">{{ initials }}</span>
           <div class="grow">
             <div class="profile-name">{{ auth.profile.name }}</div>
             <div class="profile-role">{{ auth.profile.label }}</div>
@@ -74,13 +82,16 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
     <!-- Main column -->
     <div class="main">
       <header class="topbar">
-        <button class="icon-btn only-mobile" @click="drawerOpen = true" aria-label="Menu">☰</button>
+        <button class="icon-btn only-mobile" @click="drawerOpen = true" aria-label="Menu" :aria-expanded="drawerOpen">
+          <IconSymbol name="menu" :size="21" />
+        </button>
         <div class="topbar-title">{{ pageTitle }}</div>
         <div class="row" style="gap:8px">
           <button class="icon-btn" @click="go('/announcements')" aria-label="Notifications">
-            🔔<span v-if="notifCount" class="dot">{{ notifCount }}</span>
+            <IconSymbol name="bell" :size="20" />
+            <span v-if="notifCount" class="dot">{{ notifCount }}</span>
           </button>
-          <span class="avatar sm only-desktop">{{ auth.profile.icon }}</span>
+          <span class="avatar sm only-desktop">{{ initials }}</span>
         </div>
       </header>
 
@@ -97,11 +108,11 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
           class="bn-item" :class="{ active: route.path === item.to }"
           @click="go(item.to)"
         >
-          <span class="bn-ico">{{ item.icon }}</span>
+          <span class="bn-ico"><IconSymbol :name="item.icon" :size="20" /></span>
           <span class="bn-label">{{ item.label }}</span>
         </button>
         <button class="bn-item" :class="{ active: drawerOpen }" @click="drawerOpen = true">
-          <span class="bn-ico">⋯</span><span class="bn-label">More</span>
+          <span class="bn-ico"><IconSymbol name="ellipsis" :size="20" /></span><span class="bn-label">More</span>
         </button>
       </nav>
     </div>
@@ -113,9 +124,11 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
     <transition name="slide">
       <aside v-if="drawerOpen" class="drawer">
         <div class="brand">
-          <span class="brand-logo">🏠</span>
+          <span class="brand-logo"><IconSymbol name="building" :size="22" /></span>
           <div><div class="brand-name">Habitia</div><div class="brand-sub">{{ auth.profile.label }}</div></div>
-          <button class="icon-btn grow" style="text-align:right" @click="drawerOpen = false">✕</button>
+          <button class="icon-btn grow" style="justify-content:flex-end" @click="drawerOpen = false" aria-label="Close menu">
+            <IconSymbol name="close" :size="20" />
+          </button>
         </div>
         <nav class="side-nav">
           <template v-for="(items, group) in grouped" :key="group">
@@ -125,7 +138,8 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
               class="side-link" :class="{ active: route.path === item.to }"
               @click="go(item.to)"
             >
-              <span class="side-ico">{{ item.icon }}</span>{{ item.label }}
+              <span class="side-ico"><IconSymbol :name="item.icon" :size="18" /></span>
+              {{ item.label }}
             </button>
           </template>
         </nav>
@@ -141,22 +155,22 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
 /* sidebar — hidden on mobile */
 .sidebar { display: none; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 16px 18px; }
-.brand-logo { font-size: 1.6rem; }
+.brand-logo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--c-primary); background: var(--c-primary-soft); flex: none; }
 .brand-name { font-weight: 800; font-size: 1.1rem; }
 .brand-sub { font-size: 0.74rem; color: var(--c-text-faint); }
 .side-nav { flex: 1; overflow-y: auto; padding: 4px 10px 10px; }
-.side-group { font-size: 0.68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--c-text-faint); font-weight: 700; padding: 14px 10px 4px; }
+.side-group { font-size: 0.74rem; color: var(--c-text-faint); font-weight: 700; padding: 14px 10px 4px; }
 .side-link { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 9px 11px; border: none; background: transparent; border-radius: 10px; color: var(--c-text-soft); font-weight: 600; font-size: 0.9rem; }
 .side-link:hover { background: var(--c-bg); }
 .side-link.active { background: var(--c-primary-soft); color: var(--c-primary); }
-.side-ico { font-size: 1.05rem; width: 22px; text-align: center; }
+.side-ico { width: 22px; display: inline-grid; place-items: center; }
 .side-foot { padding: 12px; border-top: 1px solid var(--c-border); }
 .profile { display: flex; align-items: center; gap: 10px; }
 .profile-name { font-weight: 700; font-size: 0.86rem; }
 .profile-role { font-size: 0.74rem; color: var(--c-text-faint); }
 
-.avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--c-primary-soft); display: grid; place-items: center; font-size: 1.2rem; flex: none; }
-.avatar.sm { width: 32px; height: 32px; font-size: 1rem; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--c-primary-soft); color: var(--c-primary); display: grid; place-items: center; font-size: 0.78rem; font-weight: 800; flex: none; }
+.avatar.sm { width: 32px; height: 32px; font-size: 0.72rem; }
 
 /* main column */
 .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -167,7 +181,7 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
   border-bottom: 1px solid var(--c-border);
 }
 .topbar-title { font-weight: 700; font-size: 1.05rem; flex: 1; }
-.icon-btn { background: transparent; border: none; font-size: 1.2rem; padding: 6px; border-radius: 8px; position: relative; color: var(--c-text); }
+.icon-btn { background: transparent; border: none; min-width: 40px; min-height: 40px; padding: 8px; border-radius: 10px; position: relative; color: var(--c-text); display: inline-flex; align-items: center; justify-content: center; }
 .icon-btn:hover { background: var(--c-bg); }
 .dot { position: absolute; top: 0; right: 0; background: var(--c-danger); color: #fff; font-size: 0.62rem; font-weight: 700; min-width: 16px; height: 16px; border-radius: 999px; display: grid; place-items: center; padding: 0 4px; }
 
@@ -181,7 +195,7 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
   box-shadow: 0 -2px 12px rgba(20,24,50,0.05);
 }
 .bn-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: transparent; border: none; color: var(--c-text-faint); padding: 6px 2px; }
-.bn-ico { font-size: 1.25rem; line-height: 1; }
+.bn-ico { line-height: 1; display: inline-grid; place-items: center; }
 .bn-label { font-size: 0.66rem; font-weight: 600; }
 .bn-item.active { color: var(--c-primary); }
 
