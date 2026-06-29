@@ -1,23 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap');
+
 /* ===== Habitia design tokens — mobile-first ===== */
 :root {
-  --c-primary: #4f46e5;
-  --c-primary-dark: #4338ca;
-  --c-primary-soft: #eef2ff;
-  --c-accent: #0ea5e9;
-  --c-success: #16a34a;
-  --c-success-soft: #dcfce7;
-  --c-warn: #d97706;
-  --c-warn-soft: #fef3c7;
-  --c-danger: #dc2626;
-  --c-danger-soft: #fee2e2;
-  --c-info-soft: #e0f2fe;
+  --c-primary: oklch(0.42 0.09 190);
+  --c-primary-dark: oklch(0.34 0.08 195);
+  --c-primary-soft: oklch(0.94 0.04 190);
+  --c-accent: oklch(0.62 0.13 70);
+  --c-accent-soft: oklch(0.94 0.055 78);
+  --c-success: oklch(0.52 0.13 150);
+  --c-success-soft: oklch(0.94 0.055 150);
+  --c-warn: oklch(0.58 0.13 72);
+  --c-warn-soft: oklch(0.95 0.06 78);
+  --c-danger: oklch(0.56 0.2 28);
+  --c-danger-soft: oklch(0.95 0.055 28);
+  --c-info: oklch(0.5 0.12 230);
+  --c-info-soft: oklch(0.94 0.045 230);
 
-  --c-bg: #f4f5fb;
-  --c-surface: #ffffff;
-  --c-border: #e6e8f0;
-  --c-text: #1e2233;
-  --c-text-soft: #5b6178;
-  --c-text-faint: #8b91a7;
+  --c-bg: oklch(0.985 0.006 250);
+  --c-surface: oklch(1 0 0);
+  --c-surface-muted: oklch(0.965 0.008 250);
+  --c-border: oklch(0.9 0.012 250);
+  --c-text: oklch(0.18 0.035 255);
+  --c-text-soft: oklch(0.43 0.035 255);
+  --c-text-faint: oklch(0.58 0.025 255);
+  --c-ring: oklch(0.52 0.1 190);
 
   --radius: 14px;
   --radius-sm: 10px;
@@ -35,7 +41,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background: var(--c-bg);
   color: var(--c-text);
   font-size: 15px;
@@ -46,7 +52,13 @@ a { color: inherit; text-decoration: none; }
 button { font-family: inherit; cursor: pointer; }
 input, select, textarea { font-family: inherit; font-size: 15px; }
 h1, h2, h3, h4 { margin: 0; line-height: 1.25; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
 ul { margin: 0; padding: 0; list-style: none; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid color-mix(in oklch, var(--c-ring), transparent 72%);
+  outline-offset: 2px;
+}
 
 /* ===== layout helpers ===== */
 .container { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 16px; }
@@ -89,12 +101,13 @@ ul { margin: 0; padding: 0; list-style: none; }
   border: 1px solid transparent; border-radius: var(--radius-sm);
   padding: 10px 16px; font-weight: 600; font-size: 0.92rem;
   background: var(--c-primary-soft); color: var(--c-primary);
-  transition: transform .05s, background .15s, box-shadow .15s;
+  transition: transform .12s ease, background .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
 .btn:active { transform: scale(0.98); }
 .btn-primary { background: var(--c-primary); color: #fff; }
 .btn-primary:hover { background: var(--c-primary-dark); }
 .btn-ghost { background: transparent; color: var(--c-text-soft); border-color: var(--c-border); }
+.btn-ghost:hover { background: var(--c-surface-muted); color: var(--c-text); }
 .btn-danger { background: var(--c-danger-soft); color: var(--c-danger); }
 .btn-success { background: var(--c-success); color: #fff; }
 .btn-block { width: 100%; }
@@ -120,7 +133,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .badge-success { background: var(--c-success-soft); color: var(--c-success); }
 .badge-warn { background: var(--c-warn-soft); color: var(--c-warn); }
 .badge-danger { background: var(--c-danger-soft); color: var(--c-danger); }
-.badge-info { background: var(--c-info-soft); color: var(--c-accent); }
+.badge-info { background: var(--c-info-soft); color: var(--c-info); }
 .badge-muted { background: #eef0f5; color: var(--c-text-soft); }
 
 /* ===== list rows ===== */
@@ -150,3 +163,12 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* fade */
 .fade-enter-active, .fade-leave-active { transition: opacity .18s; }
 .fade-enter-from, .fade-leave-to { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
+}

@@ -165,7 +165,7 @@ All interactive components need:
 
 ## Icons
 
-Use `lucide-vue-next` for structural icons.
+Use `@lucide/vue` for structural icons.
 
 Do not use emoji as:
 
