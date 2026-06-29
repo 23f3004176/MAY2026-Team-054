@@ -66,6 +66,24 @@ function pick(role) {
   router.push({ name: 'dashboard' })
 }
 
+function focusRoleFromKeyboard(event, targetIndex) {
+  const buttons = Array.from(event.currentTarget.querySelectorAll('button.role'))
+  if (!buttons.length) return
+
+  const safeIndex = (targetIndex + buttons.length) % buttons.length
+  const nextButton = buttons[safeIndex]
+  const nextRole = nextButton.dataset.role
+
+  if (nextRole) activeRole.value = nextRole
+  nextButton.focus()
+}
+
+function moveRoleFocus(event, direction) {
+  const buttons = Array.from(event.currentTarget.querySelectorAll('button.role'))
+  const currentIndex = Math.max(buttons.indexOf(document.activeElement), 0)
+  focusRoleFromKeyboard(event, currentIndex + direction)
+}
+
 onMounted(() => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
@@ -158,14 +176,29 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="roles" ref="rolesRef" role="list">
+      <p id="role-keyboard-help" class="sr-only">
+        Use arrow keys to move between role cards, then press Enter to open a workspace.
+      </p>
+
+      <div
+        class="roles"
+        ref="rolesRef"
+        aria-label="Demo role choices"
+        aria-describedby="role-keyboard-help"
+        @keydown.down.prevent="moveRoleFocus($event, 1)"
+        @keydown.right.prevent="moveRoleFocus($event, 1)"
+        @keydown.up.prevent="moveRoleFocus($event, -1)"
+        @keydown.left.prevent="moveRoleFocus($event, -1)"
+        @keydown.home.prevent="focusRoleFromKeyboard($event, 0)"
+        @keydown.end.prevent="focusRoleFromKeyboard($event, roles.length - 1)"
+      >
         <button
           v-for="r in roles"
           :key="r"
           type="button"
           class="role"
           :class="{ active: activeRole === r }"
-          :aria-pressed="activeRole === r"
+          :data-role="r"
           :aria-describedby="`role-desc-${r}`"
           @click="pick(r)"
           @mouseenter="activeRole = r"
@@ -482,6 +515,16 @@ h1 {
   background: var(--c-primary-soft);
 }
 
+.role:focus-visible {
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--c-ring), transparent 72%);
+}
+
+.role:focus-visible .role-ico {
+  color: white;
+  background: var(--c-primary);
+}
+
 .role:active {
   transform: translateY(1px) scale(0.99);
 }
@@ -546,6 +589,18 @@ h1 {
   color: var(--c-text-faint);
   text-align: center;
   font-size: 0.78rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (max-width: 640px) {
