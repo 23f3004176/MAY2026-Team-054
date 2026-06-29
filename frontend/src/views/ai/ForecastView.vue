@@ -4,6 +4,7 @@ import { useDataStore } from '@/stores/data'
 import { inrShort, inr } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 
@@ -30,9 +31,9 @@ const closing = computed(() => series.reduce((bal, s) => bal + (s.in - s.out), 8
     <PageHeader title="AI Cash Flow Forecast" sub="Plan society finances proactively" />
 
     <div class="grid grid-2 grid-3-md mb-16">
-      <StatCard icon="🏦" :value="inrShort(closing)" label="Projected closing balance (Sep)" tone="primary" />
-      <StatCard icon="📈" value="+3.1%" label="Inflow trend" tone="success" />
-      <StatCard icon="📉" value="+8.4%" label="Outflow trend" tone="warn" />
+      <StatCard icon="bank" :value="inrShort(closing)" label="Projected closing balance (Sep)" tone="primary" />
+      <StatCard icon="trendIn" value="+3.1%" label="Inflow trend" tone="success" />
+      <StatCard icon="trendOut" value="+8.4%" label="Outflow trend" tone="warn" />
     </div>
 
     <div class="card mb-16">
@@ -54,11 +55,11 @@ const closing = computed(() => series.reduce((bal, s) => bal + (s.in - s.out), 8
     </div>
 
     <div class="card">
-      <div class="card-title mb-8">🤖 AI insights</div>
+      <div class="card-title mb-8 insight-title"><IconSymbol name="assistant" :size="17" /> AI insights</div>
       <ul class="insights">
-        <li>⚠️ Outflow is trending <strong>8.4% higher</strong> than inflow — consider reviewing vendor contracts.</li>
-        <li>💡 Maintenance collection dipped in June. Following up with <strong>{{ data.collectionStats.defaulters }} defaulters</strong> could recover ~{{ inr(data.collectionStats.expected - data.collectionStats.collected) }}.</li>
-        <li>✅ Corpus remains healthy; projected closing balance stays positive through September.</li>
+        <li><IconSymbol name="error" :size="16" /> Outflow is trending <strong>8.4% higher</strong> than inflow — consider reviewing vendor contracts.</li>
+        <li><IconSymbol name="insight" :size="16" /> Maintenance collection dipped in June. Following up with <strong>{{ data.collectionStats.defaulters }} defaulters</strong> could recover ~{{ inr(data.collectionStats.expected - data.collectionStats.collected) }}.</li>
+        <li><IconSymbol name="success" :size="16" /> Corpus remains healthy; projected closing balance stays positive through September.</li>
       </ul>
     </div>
   </div>
@@ -76,6 +77,7 @@ const closing = computed(() => series.reduce((bal, s) => bal + (s.in - s.out), 8
 .leg { display: inline-flex; align-items: center; gap: 5px; }
 .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .sw.in { background: var(--c-primary); } .sw.out { background: var(--c-warn); }
-.insights li { padding: 8px 0; border-bottom: 1px solid var(--c-border); font-size: 0.88rem; }
+.insight-title { display: flex; align-items: center; gap: 7px; }
+.insights li { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--c-border); font-size: 0.88rem; }
 .insights li:last-child { border-bottom: none; }
 </style>

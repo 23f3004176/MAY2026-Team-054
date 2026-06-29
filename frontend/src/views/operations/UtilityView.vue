@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useDataStore } from '@/stores/data'
 import PageHeader from '@/components/PageHeader.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const editing = ref({})
@@ -25,7 +26,7 @@ function save(m) {
         </div>
         <div class="readings mt-16">
           <div><div class="faint" style="font-size:0.72rem">PREVIOUS</div><div style="font-weight:700">{{ m.prev }}</div></div>
-          <div>→</div>
+          <IconSymbol name="chevron" :size="18" class="reading-arrow" />
           <div>
             <div class="faint" style="font-size:0.72rem">CURRENT</div>
             <input v-if="editing[m.id] != null" class="input" style="width:90px;padding:6px" type="number" v-model="editing[m.id]" />
@@ -44,4 +45,5 @@ function save(m) {
 
 <style scoped>
 .readings { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.reading-arrow { color: var(--c-text-faint); }
 </style>

@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { ROLES } from '@/config/roles'
 import PageHeader from '@/components/PageHeader.vue'
 import AppModal from '@/components/AppModal.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const auth = useAuthStore()
@@ -34,7 +35,7 @@ function post() {
       <div v-for="a in sorted" :key="a.id" class="card mb-8" :class="{ pinned: a.pinned }">
         <div class="row-between">
           <strong>{{ a.title }}</strong>
-          <span v-if="a.pinned" class="badge badge-warn">📌 Pinned</span>
+          <span v-if="a.pinned" class="badge badge-warn"><IconSymbol name="pin" :size="13" /> Pinned</span>
         </div>
         <p class="muted mt-8" style="font-size:0.9rem">{{ a.body }}</p>
         <div class="faint mt-8" style="font-size:0.76rem">{{ a.date }} · {{ a.author }}</div>

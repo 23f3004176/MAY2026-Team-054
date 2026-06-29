@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useDataStore } from '@/stores/data'
 import PageHeader from '@/components/PageHeader.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const filter = ref('All')
@@ -20,12 +21,12 @@ const list = computed(() => filter.value === 'All' ? data.documents : data.docum
     <div class="card card-pad-0">
       <ul class="list">
         <li v-for="d in list" :key="d.id" class="list-row">
-          <span class="icon-circle">📄</span>
+          <span class="icon-circle"><IconSymbol name="document" :size="21" /></span>
           <div class="grow">
             <div style="font-weight:600">{{ d.name }}</div>
             <div class="faint" style="font-size:0.78rem">{{ d.category }} · {{ d.size }} · {{ d.date }}</div>
           </div>
-          <button class="btn btn-sm" @click="$event.preventDefault()">⬇ Download</button>
+          <button class="btn btn-sm" @click="$event.preventDefault()"><IconSymbol name="download" :size="15" /> Download</button>
         </li>
       </ul>
     </div>

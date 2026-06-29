@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth'
 import { computed } from 'vue'
 import { ROLES } from '@/config/roles'
 import PageHeader from '@/components/PageHeader.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const auth = useAuthStore()
@@ -21,7 +22,7 @@ const steps = [0, 25, 50, 75, 100]
           <strong>{{ w.title }}</strong>
           <span class="badge" :class="w.status === 'done' ? 'badge-success' : 'badge-info'">{{ w.status === 'done' ? 'Completed' : 'In progress' }}</span>
         </div>
-        <div class="faint mt-8" style="font-size:0.78rem">👷 {{ w.vendor }} · due {{ w.due }}</div>
+        <div class="faint mt-8 vendor-row"><IconSymbol name="assigned" :size="15" /> {{ w.vendor }} · due {{ w.due }}</div>
         <div class="progress mt-16"><span :style="{ width: w.progress + '%' }"></span></div>
         <div class="row-between mt-8">
           <span class="muted" style="font-size:0.82rem">{{ w.progress }}% complete</span>
@@ -37,4 +38,5 @@ const steps = [0, 25, 50, 75, 100]
 <style scoped>
 .step { width: 34px; padding: 4px 0; border: 1px solid var(--c-border); background: #fff; border-radius: 8px; font-size: 0.74rem; font-weight: 600; color: var(--c-text-soft); }
 .step.active { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
+.vendor-row { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; }
 </style>

@@ -3,11 +3,13 @@ import { ref, computed } from 'vue'
 import { useDataStore } from '@/stores/data'
 import PageHeader from '@/components/PageHeader.vue'
 import AppModal from '@/components/AppModal.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const showAdd = ref(false)
 const form = ref({ name: '', role: 'Housekeeping', shift: 'Morning', phone: '' })
 const presentCount = computed(() => data.staff.filter((s) => s.present).length)
+const roleIcon = { Security: 'guard', Gardener: 'leaf', Electrician: 'utility', Housekeeping: 'cleaning', Plumber: 'maintenance' }
 
 function add() {
   if (!form.value.name) return
@@ -26,7 +28,7 @@ function add() {
     <div class="card card-pad-0">
       <ul class="list">
         <li v-for="s in data.staff" :key="s.id" class="list-row">
-          <span class="icon-circle">{{ s.role === 'Security' ? '🛡️' : s.role === 'Gardener' ? '🌿' : s.role === 'Electrician' ? '⚡' : '🧹' }}</span>
+          <span class="icon-circle"><IconSymbol :name="roleIcon[s.role] || 'staff'" :size="21" /></span>
           <div class="grow">
             <div style="font-weight:600">{{ s.name }}</div>
             <div class="faint" style="font-size:0.78rem">{{ s.role }} · {{ s.shift }} · {{ s.phone }}</div>

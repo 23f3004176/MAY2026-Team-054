@@ -4,6 +4,7 @@ import { useDataStore } from '@/stores/data'
 import { inr } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import AppModal from '@/components/AppModal.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const payingId = ref(null)
@@ -25,7 +26,9 @@ function pay() {
       <div style="padding:16px 16px 8px" class="card-title">Bills</div>
       <ul class="list">
         <li v-for="d in data.dues" :key="d.id" class="list-row">
-          <span class="icon-circle">{{ d.status === 'paid' ? '✅' : '💳' }}</span>
+          <span class="icon-circle">
+            <IconSymbol :name="d.status === 'paid' ? 'success' : 'payment'" :size="21" />
+          </span>
           <div class="grow">
             <div style="font-weight:600">Maintenance — {{ d.month }}</div>
             <div class="faint" style="font-size:0.78rem">
@@ -49,7 +52,7 @@ function pay() {
 
     <AppModal v-if="payingId" :title="done ? 'Payment successful' : 'Pay maintenance'" @close="payingId = null">
       <div v-if="done" class="center" style="padding:20px 0">
-        <div style="font-size:3rem">✅</div>
+        <div class="success-icon"><IconSymbol name="success" :size="46" /></div>
         <p style="font-weight:700">Payment received</p>
         <p class="muted">A receipt has been sent to your email.</p>
       </div>
@@ -68,4 +71,5 @@ function pay() {
 <style scoped>
 .pm { padding: 14px; border: 1px solid var(--c-border); border-radius: 12px; background: #fff; font-weight: 600; }
 .pm.active { border-color: var(--c-primary); background: var(--c-primary-soft); color: var(--c-primary); }
+.success-icon { width: 64px; height: 64px; display: grid; place-items: center; margin: 0 auto 10px; border-radius: 18px; color: var(--c-success); background: var(--c-success-soft); }
 </style>

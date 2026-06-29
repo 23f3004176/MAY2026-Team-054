@@ -2,6 +2,7 @@
 import { ref, nextTick } from 'vue'
 import { useDataStore } from '@/stores/data'
 import { inr } from '@/utils/format'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const input = ref('')
@@ -17,9 +18,9 @@ function answer(q) {
   if (t.includes('due') || t.includes('maintenance') || t.includes('pay'))
     return `Your pending maintenance is ${inr(data.pendingDuesTotal)} for ${data.pendingDues.map(d => d.month).join(', ') || 'nothing — you are all paid up!'}. You can pay online from the "Pay Bills" section.`
   if (t.includes('visitor') || t.includes('guest') || t.includes('approve'))
-    return 'To pre-approve a visitor, open "My Visitors" → "Pre-approve", enter the guest details, and share the generated entry pass code with security. Recurring help can be approved once.'
+    return 'To pre-approve a visitor, open "My Visitors", choose "Pre-approve", enter the guest details, and share the generated entry pass code with security. Recurring help can be approved once.'
   if (t.includes('complaint'))
-    return 'Open "Complaints" → "Raise complaint". Pick a category and our AI will auto-route it to the right vendor. You can track status anytime.'
+    return 'Open "Complaints", choose "Raise complaint", pick a category, and our AI will auto-route it to the right vendor. You can track status anytime.'
   if (t.includes('agm') || t.includes('meeting'))
     return 'The next AGM is on 14 July 2026 at 6 PM in the clubhouse. The agenda is available in Documents.'
   if (t.includes('clubhouse') || t.includes('gym') || t.includes('timing'))
@@ -50,7 +51,7 @@ async function scroll() {
 <template>
   <div class="chat-wrap">
     <div class="chat-head card">
-      <span class="bot-ava">🤖</span>
+      <span class="bot-ava"><IconSymbol name="assistant" :size="22" /></span>
       <div><strong>Habi — AI Assistant</strong><div class="faint" style="font-size:0.76rem">Always available · instant answers</div></div>
     </div>
 
@@ -67,7 +68,7 @@ async function scroll() {
 
     <form class="chat-input" @submit.prevent="send()">
       <input class="input" v-model="input" placeholder="Ask about your society..." />
-      <button class="btn btn-primary" type="submit">➤</button>
+      <button class="btn btn-primary" type="submit" aria-label="Send message"><IconSymbol name="send" :size="18" /></button>
     </form>
   </div>
 </template>
@@ -76,7 +77,7 @@ async function scroll() {
 .chat-wrap { display: flex; flex-direction: column; height: calc(100vh - var(--header-h) - var(--nav-h) - 40px); }
 @media (min-width: 900px) { .chat-wrap { height: calc(100vh - var(--header-h) - 60px); } }
 .chat-head { display: flex; align-items: center; gap: 10px; }
-.bot-ava { width: 40px; height: 40px; border-radius: 50%; background: var(--c-primary-soft); display: grid; place-items: center; font-size: 1.3rem; }
+.bot-ava { width: 40px; height: 40px; border-radius: 50%; background: var(--c-primary-soft); color: var(--c-primary); display: grid; place-items: center; }
 .chat-body { flex: 1; overflow-y: auto; padding: 14px 2px; display: flex; flex-direction: column; gap: 10px; }
 .msg { display: flex; }
 .msg.user { justify-content: flex-end; }

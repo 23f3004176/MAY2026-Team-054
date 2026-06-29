@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useDataStore } from '@/stores/data'
 import PageHeader from '@/components/PageHeader.vue'
 import AppModal from '@/components/AppModal.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const showAdd = ref(false)
@@ -25,7 +26,7 @@ function add() {
     <div class="card card-pad-0">
       <ul class="list">
         <li v-for="c in data.couriers" :key="c.id" class="list-row">
-          <span class="icon-circle">📦</span>
+          <span class="icon-circle"><IconSymbol :name="c.status === 'collected' ? 'courierDone' : 'courier'" :size="21" /></span>
           <div class="grow">
             <div style="font-weight:600">{{ c.company }}</div>
             <div class="faint" style="font-size:0.78rem">Flat {{ c.flat }} · {{ c.time }}</div>

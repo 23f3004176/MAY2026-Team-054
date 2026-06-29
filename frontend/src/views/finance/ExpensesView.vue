@@ -4,6 +4,7 @@ import { useDataStore } from '@/stores/data'
 import { inr } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import AppModal from '@/components/AppModal.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const showAdd = ref(false)
@@ -38,13 +39,13 @@ function submit() {
     <div class="card card-pad-0">
       <ul class="list">
         <li v-for="e in filtered" :key="e.id" class="list-row">
-          <span class="icon-circle">🧾</span>
+          <span class="icon-circle"><IconSymbol name="expense" :size="21" /></span>
           <div class="grow">
             <div style="font-weight:600">{{ e.title }}</div>
             <div class="faint" style="font-size:0.78rem">
               {{ e.vendor }} · {{ e.date }}
-              <span v-if="e.aiCategorized" class="badge badge-info" style="margin-left:4px">🤖 AI</span>
-              <span v-if="e.flagged" class="badge badge-danger" style="margin-left:4px">⚠ Flagged</span>
+              <span v-if="e.aiCategorized" class="badge badge-info" style="margin-left:4px"><IconSymbol name="assistant" :size="13" /> AI</span>
+              <span v-if="e.flagged" class="badge badge-danger" style="margin-left:4px"><IconSymbol name="error" :size="13" /> Flagged</span>
             </div>
           </div>
           <div style="text-align:right">

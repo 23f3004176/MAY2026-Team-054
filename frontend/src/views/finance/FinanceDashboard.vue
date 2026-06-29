@@ -4,6 +4,7 @@ import { useDataStore } from '@/stores/data'
 import { inr, inrShort } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const cats = computed(() => data.expenseByCategory)
@@ -18,10 +19,10 @@ const collectionPct = computed(() =>
     <PageHeader title="Financial Dashboard" sub="Society financial health at a glance" />
 
     <div class="grid grid-2 grid-3-md mb-16">
-      <StatCard icon="💰" :value="inrShort(data.collectionStats.collected)" label="Maintenance collected" tone="success" />
-      <StatCard icon="🧾" :value="inrShort(data.totalExpenses)" label="Total expenses" tone="warn" />
-      <StatCard icon="🏦" :value="inrShort(net)" label="Net balance" :tone="net >= 0 ? 'primary' : 'danger'" />
-      <StatCard icon="👥" :value="data.collectionStats.defaulters" label="Defaulters" tone="danger" />
+      <StatCard icon="cash" :value="inrShort(data.collectionStats.collected)" label="Maintenance collected" tone="success" />
+      <StatCard icon="expense" :value="inrShort(data.totalExpenses)" label="Total expenses" tone="warn" />
+      <StatCard icon="bank" :value="inrShort(net)" label="Net balance" :tone="net >= 0 ? 'primary' : 'danger'" />
+      <StatCard icon="visitors" :value="data.collectionStats.defaulters" label="Defaulters" tone="danger" />
     </div>
 
     <div class="card mb-16">
@@ -50,11 +51,11 @@ const collectionPct = computed(() =>
     <div class="card card-pad-0">
       <div class="row-between" style="padding:16px 16px 8px">
         <span class="card-title">Recent expenses</span>
-        <router-link to="/expenses" class="badge badge-muted">View all →</router-link>
+        <router-link to="/expenses" class="badge badge-muted">View all <IconSymbol name="chevron" :size="13" /></router-link>
       </div>
       <ul class="list">
         <li v-for="e in data.expenses.slice(0, 4)" :key="e.id" class="list-row">
-          <span class="icon-circle">🧾</span>
+          <span class="icon-circle"><IconSymbol name="expense" :size="21" /></span>
           <div class="grow">
             <div style="font-weight:600">{{ e.title }}</div>
             <div class="faint" style="font-size:0.78rem">{{ e.category }} · {{ e.date }}</div>

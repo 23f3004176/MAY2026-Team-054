@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { ROLES } from '@/config/roles'
 import PageHeader from '@/components/PageHeader.vue'
 import AppModal from '@/components/AppModal.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const auth = useAuthStore()
@@ -63,15 +64,15 @@ function saveManage() {
         <div class="faint mt-8" style="font-size:0.78rem">
           {{ c.category }} · Flat {{ c.flat }} · {{ c.created }}
           <span class="badge badge-muted" style="margin-left:4px">{{ c.priority }} priority</span>
-          <span v-if="c.aiRouted" class="badge badge-info" style="margin-left:4px">🤖 Auto-routed</span>
+          <span v-if="c.aiRouted" class="badge badge-info" style="margin-left:4px"><IconSymbol name="assistant" :size="13" /> Auto-routed</span>
         </div>
-        <div v-if="c.assignee" class="mt-8" style="font-size:0.86rem">👷 Assigned: <strong>{{ c.assignee }}</strong></div>
-        <div v-if="c.remarks" class="remark mt-8">💬 {{ c.remarks }}</div>
+        <div v-if="c.assignee" class="row mt-8 assign-row"><IconSymbol name="assigned" :size="15" /> Assigned: <strong>{{ c.assignee }}</strong></div>
+        <div v-if="c.remarks" class="remark mt-8"><IconSymbol name="message" :size="15" /> {{ c.remarks }}</div>
         <div v-if="canResolve" class="mt-16">
           <button class="btn btn-sm" @click="openManage(c)">Update status</button>
         </div>
       </div>
-      <div v-if="!list.length" class="empty"><div class="big">🛠️</div>No complaints here.</div>
+      <div v-if="!list.length" class="empty"><IconSymbol name="complaint" :size="40" />No complaints here.</div>
     </div>
 
     <!-- Raise (resident) -->
@@ -83,7 +84,7 @@ function saveManage() {
       <div class="field"><label>Priority</label>
         <select class="select" v-model="form.priority"><option>low</option><option>medium</option><option>high</option></select>
       </div>
-      <p class="muted mb-16" style="font-size:0.84rem">🤖 AI will auto-classify and route your complaint to the right vendor.</p>
+      <p class="muted mb-16 ai-note"><IconSymbol name="assistant" :size="15" /> AI will auto-classify and route your complaint to the right vendor.</p>
       <button class="btn btn-primary btn-block" @click="raise">Submit complaint</button>
     </AppModal>
 
@@ -101,5 +102,7 @@ function saveManage() {
 </template>
 
 <style scoped>
-.remark { background: var(--c-bg); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; }
+.assign-row { gap: 6px; font-size: 0.86rem; color: var(--c-text-soft); }
+.remark { display: flex; align-items: flex-start; gap: 8px; background: var(--c-bg); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; }
+.ai-note { display: flex; align-items: center; gap: 7px; font-size: 0.84rem; }
 </style>
