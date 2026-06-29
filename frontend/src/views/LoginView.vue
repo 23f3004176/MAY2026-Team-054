@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { gsap } from 'gsap'
 import { useAuthStore } from '@/stores/auth'
@@ -13,113 +13,217 @@ const heroRef = ref(null)
 const rolesRef = ref(null)
 const activeRole = ref(ROLES.RESIDENT)
 
-const societySignals = [
-  'Maintenance',
-  'Gate access',
-  'Complaints',
-  'Finance',
-  'Polls',
-  'AI reports',
+const roleStories = {
+  [ROLES.RESIDENT]: {
+    action: 'Open resident workspace',
+    promise: 'Pay dues, track complaints, pre-approve visitors, vote, and read society updates from one place.',
+    cues: ['Bills', 'Complaints', 'Visitors'],
+    snapshot: ['Maintenance due: Rs 4,250', 'Visitor passes: 2 active', 'Complaint: Plumbing in progress'],
+  },
+  [ROLES.SECRETARY]: {
+    action: 'Open admin console',
+    promise: 'Review open issues, publish notices, track staff work, and prepare committee reports.',
+    cues: ['Complaints', 'Staff', 'Reports'],
+    snapshot: ['Open complaints: 14', 'Staff attendance: 92%', 'Reports ready: 3 drafts'],
+  },
+  [ROLES.TREASURER]: {
+    action: 'Open finance desk',
+    promise: 'Track collections, record expenses, scan receipts, and forecast cash flow with clean summaries.',
+    cues: ['Collections', 'Expenses', 'Forecast'],
+    snapshot: ['Collected: Rs 8.7L', 'Flagged expenses: 2', 'Forecast: 4 weeks runway'],
+  },
+  [ROLES.SECURITY]: {
+    action: 'Open gate desk',
+    promise: 'Verify OTPs, allow visitors, manage courier handoffs, and keep gate activity visible.',
+    cues: ['Visitors', 'OTP', 'Courier'],
+    snapshot: ['Awaiting OTP: 3', 'Visitors inside: 8', 'Couriers at gate: 5'],
+  },
+  [ROLES.COMMITTEE]: {
+    action: 'Open oversight view',
+    promise: 'Review finance health, open polls, work progress, forecasts, and meeting summaries.',
+    cues: ['Finance', 'Polls', 'Work'],
+    snapshot: ['Open polls: 2', 'Work items: 7 active', 'MoM summary: ready'],
+  },
+}
+
+const operatingRows = [
+  { icon: 'payment', title: 'Maintenance collection', detail: '83% collected this month', tone: 'success' },
+  { icon: 'security', title: 'Gate queue', detail: '3 visitors waiting for OTP', tone: 'info' },
+  { icon: 'complaint', title: 'Complaint routing', detail: '14 open, 6 assigned today', tone: 'warn' },
 ]
+
+const trustSignals = [
+  { icon: 'shield', label: 'Role-safe views', text: 'Each reviewer sees only relevant workflows.' },
+  { icon: 'spark', label: 'AI as helper', text: 'Reports and routing stay explainable.' },
+  { icon: 'tasks', label: 'Demo ready', text: 'Mock data covers every major Milestone flow.' },
+]
+
+const activeMeta = computed(() => ROLE_META[activeRole.value])
+const activeStory = computed(() => roleStories[activeRole.value])
 
 function pick(role) {
   auth.login(role)
   router.push({ name: 'dashboard' })
 }
 
+function focusRoleFromKeyboard(event, targetIndex) {
+  const buttons = Array.from(event.currentTarget.querySelectorAll('button.role'))
+  if (!buttons.length) return
+
+  const safeIndex = (targetIndex + buttons.length) % buttons.length
+  const nextButton = buttons[safeIndex]
+  const nextRole = nextButton.dataset.role
+
+  if (nextRole) activeRole.value = nextRole
+  nextButton.focus()
+}
+
+function moveRoleFocus(event, direction) {
+  const buttons = Array.from(event.currentTarget.querySelectorAll('button.role'))
+  const currentIndex = Math.max(buttons.indexOf(document.activeElement), 0)
+  focusRoleFromKeyboard(event, currentIndex + direction)
+}
+
 onMounted(() => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  gsap.from(heroRef.value?.children || [], {
+
+  gsap.from(heroRef.value?.querySelectorAll('[data-enter]') || [], {
     y: 16,
     opacity: 0,
-    duration: 0.42,
+    duration: 0.38,
     ease: 'power2.out',
-    stagger: 0.06,
+    stagger: 0.055,
   })
+
   gsap.from(rolesRef.value?.children || [], {
-    y: 12,
+    y: 10,
     opacity: 0,
-    duration: 0.36,
+    duration: 0.32,
     ease: 'power2.out',
-    stagger: 0.045,
-    delay: 0.14,
+    stagger: 0.04,
+    delay: 0.08,
   })
 })
 </script>
 
 <template>
-  <div class="login">
-    <section class="login-hero" ref="heroRef" aria-labelledby="login-title">
-      <div class="brand-mark">
-        <IconSymbol name="building" :size="24" />
+  <main class="login" aria-labelledby="login-title">
+    <section class="login-hero" ref="heroRef">
+      <div class="brand-mark" data-enter>
+        <span class="brand-icon"><IconSymbol name="building" :size="23" /></span>
         <span>Habitia</span>
       </div>
 
-      <h1 id="login-title">
-        Run your society
-        <span class="inline-image" aria-hidden="true"></span>
-        without the daily back-and-forth.
-      </h1>
-
-      <p class="hero-copy">
-        A role-aware workspace for payments, gate entry, complaints, staff work,
-        announcements, and AI-assisted reports.
-      </p>
-
-      <div class="hero-actions" aria-label="Featured entry points">
-        <button class="btn btn-primary" @click="pick(ROLES.RESIDENT)">
-          <IconSymbol name="resident" :size="18" />
-          Start as resident
-        </button>
-        <button class="btn btn-ghost" @click="pick(ROLES.SECRETARY)">
-          <IconSymbol name="secretary" :size="18" />
-          Open admin view
-        </button>
+      <div class="hero-copy" data-enter>
+        <span class="demo-pill">
+          <IconSymbol name="spark" :size="15" />
+          Milestone demo mode
+        </span>
+        <h1 id="login-title">Society workspaces, opened by role.</h1>
+        <p>
+          Choose a reviewer role and enter the exact Habitia workspace for payments,
+          gate access, complaints, community updates, operations, and AI reports.
+        </p>
       </div>
 
-      <div class="signal-marquee" aria-hidden="true">
-        <div class="signal-track">
-          <span v-for="item in [...societySignals, ...societySignals]" :key="item">{{ item }}</span>
+      <div class="ops-board" data-enter aria-label="Live demo coverage snapshot">
+        <div class="ops-head">
+          <span>CosTan Heights</span>
+          <strong>Today</strong>
         </div>
+        <div class="ops-list">
+          <article v-for="row in operatingRows" :key="row.title" class="ops-row" :class="`tone-${row.tone}`">
+            <span class="ops-icon"><IconSymbol :name="row.icon" :size="18" /></span>
+            <span>
+              <strong>{{ row.title }}</strong>
+              <small>{{ row.detail }}</small>
+            </span>
+          </article>
+        </div>
+      </div>
+
+      <div class="trust-list" data-enter aria-label="Demo principles">
+        <article v-for="signal in trustSignals" :key="signal.label" class="trust-item">
+          <IconSymbol :name="signal.icon" :size="17" />
+          <span>
+            <strong>{{ signal.label }}</strong>
+            <small>{{ signal.text }}</small>
+          </span>
+        </article>
       </div>
     </section>
 
-    <section class="login-panel" aria-label="Choose a role">
+    <section class="login-panel" aria-labelledby="role-title" aria-describedby="role-help">
       <div class="panel-head">
-        <p>Choose your workspace</p>
-        <span>{{ ROLE_META[activeRole].flat }}</span>
+        <span class="panel-chip">No password required</span>
+        <h2 id="role-title">Choose your workspace</h2>
+        <p id="role-help">
+          Demo mode lets reviewers enter any role instantly. Select a role card to
+          continue into the app.
+        </p>
       </div>
 
-      <div class="roles" ref="rolesRef">
+      <div class="selected-role" aria-live="polite">
+        <div class="selected-icon">
+          <IconSymbol :name="activeMeta.icon" :size="24" />
+        </div>
+        <div>
+          <strong>{{ activeMeta.label }}</strong>
+          <p>{{ activeStory.promise }}</p>
+          <div class="cue-row" aria-label="Role highlights">
+            <span v-for="cue in activeStory.cues" :key="cue">{{ cue }}</span>
+          </div>
+        </div>
+      </div>
+
+      <p id="role-keyboard-help" class="sr-only">
+        Use arrow keys to move between role cards, then press Enter to open a workspace.
+      </p>
+
+      <div
+        class="roles"
+        ref="rolesRef"
+        aria-label="Demo role choices"
+        aria-describedby="role-keyboard-help"
+        @keydown.down.prevent="moveRoleFocus($event, 1)"
+        @keydown.right.prevent="moveRoleFocus($event, 1)"
+        @keydown.up.prevent="moveRoleFocus($event, -1)"
+        @keydown.left.prevent="moveRoleFocus($event, -1)"
+        @keydown.home.prevent="focusRoleFromKeyboard($event, 0)"
+        @keydown.end.prevent="focusRoleFromKeyboard($event, roles.length - 1)"
+      >
         <button
           v-for="r in roles"
           :key="r"
+          type="button"
           class="role"
           :class="{ active: activeRole === r }"
+          :data-role="r"
+          :aria-describedby="`role-desc-${r}`"
           @click="pick(r)"
           @mouseenter="activeRole = r"
           @focus="activeRole = r"
         >
           <span class="role-ico"><IconSymbol :name="ROLE_META[r].icon" :size="22" /></span>
-          <span class="grow">
+          <span class="role-copy">
             <span class="role-label">{{ ROLE_META[r].label }}</span>
-            <span class="role-desc">{{ ROLE_META[r].desc }}</span>
+            <span :id="`role-desc-${r}`" class="role-desc">{{ ROLE_META[r].desc }}</span>
           </span>
-          <IconSymbol name="chevron" :size="18" />
+          <span class="role-action">{{ roleStories[r].action }}</span>
+          <IconSymbol class="role-chevron" name="chevron" :size="18" />
         </button>
       </div>
 
-      <div class="preview-card">
-        <div class="preview-icon"><IconSymbol :name="ROLE_META[activeRole].icon" :size="24" /></div>
-        <div>
-          <strong>{{ ROLE_META[activeRole].name }}</strong>
-          <p>{{ ROLE_META[activeRole].label }} · {{ ROLE_META[activeRole].flat }}</p>
-        </div>
+      <div class="role-snapshot" aria-label="Selected role demo data">
+        <span v-for="item in activeStory.snapshot" :key="item">{{ item }}</span>
       </div>
 
-      <p class="note">Demo build. Pick any role to explore the Milestone-2 frontend.</p>
+      <p class="note">
+        V1 uses local mock data with Pinia. No backend, payment gateway, or real
+        authentication is needed for this review build.
+      </p>
     </section>
-  </div>
+  </main>
 </template>
 
 <style scoped>
@@ -127,115 +231,178 @@ onMounted(() => {
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+  gap: 16px;
   align-items: stretch;
-  padding: 18px;
+  padding: 16px;
   background:
-    radial-gradient(circle at 14% 10%, color-mix(in oklch, var(--c-primary-soft), white 18%) 0, transparent 34%),
-    linear-gradient(135deg, oklch(0.97 0.012 250), oklch(0.925 0.026 205));
+    linear-gradient(140deg, color-mix(in oklch, var(--c-primary-soft), white 28%), var(--c-bg) 46%, color-mix(in oklch, var(--c-info-soft), white 34%));
 }
 
 .login-hero {
   position: relative;
   overflow: hidden;
-  min-height: 52vh;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: 20px;
-  border-radius: 18px;
-  padding: clamp(24px, 5vw, 56px);
-  color: #fff;
+  gap: 22px;
+  justify-content: space-between;
+  border-radius: 16px;
+  padding: 24px;
+  min-height: 430px;
+  color: white;
   background:
-    linear-gradient(90deg, rgba(10, 30, 34, 0.9), rgba(10, 30, 34, 0.42)),
-    url('https://picsum.photos/seed/habitia-courtyard/1400/1000') center / cover;
+    linear-gradient(145deg, oklch(0.23 0.055 202), oklch(0.18 0.035 255) 58%, oklch(0.28 0.08 188));
+  box-shadow: 0 14px 30px rgba(16, 34, 42, 0.16);
 }
 
-.login-hero::after {
+.login-hero::before {
   content: '';
   position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 70% 20%, rgba(255,255,255,0.22), transparent 28%);
+  inset: auto 0 0;
+  height: 42%;
+  background: linear-gradient(0deg, rgba(255,255,255,0.08), transparent);
   pointer-events: none;
 }
 
-.brand-mark {
+.brand-mark,
+.hero-copy,
+.ops-board,
+.trust-list {
   position: relative;
   z-index: 1;
+}
+
+.brand-mark {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   width: fit-content;
+  font-size: 1.02rem;
   font-weight: 800;
 }
 
-.brand-mark svg { color: var(--c-accent); }
-
-h1 {
-  position: relative;
-  z-index: 1;
-  max-width: 860px;
-  font-size: clamp(2.35rem, 6vw, 4.9rem);
-  line-height: 0.98;
-  letter-spacing: -0.03em;
-}
-
-.inline-image {
-  display: inline-block;
-  width: clamp(74px, 12vw, 140px);
-  height: clamp(34px, 5.5vw, 56px);
-  margin: 0 8px;
-  border-radius: 999px;
-  vertical-align: middle;
-  background: url('https://picsum.photos/seed/habitia-garden/420/180') center / cover;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35);
+.brand-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--c-accent);
+  background: rgba(255,255,255,0.1);
 }
 
 .hero-copy {
-  position: relative;
-  z-index: 1;
+  display: grid;
+  gap: 14px;
+  max-width: 680px;
+}
+
+.demo-pill,
+.panel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.demo-pill {
+  padding: 7px 10px;
+  color: oklch(0.93 0.055 78);
+  background: rgba(255,255,255,0.1);
+}
+
+h1 {
+  max-width: 760px;
+  font-size: 2.6rem;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.hero-copy p {
   max-width: 620px;
   margin: 0;
-  color: rgba(255,255,255,0.86);
+  color: rgba(255,255,255,0.84);
   font-size: 1rem;
 }
 
-.hero-actions {
-  position: relative;
-  z-index: 1;
+.ops-board {
+  width: min(100%, 540px);
+  border-radius: 16px;
+  padding: 14px;
+  background: rgba(255,255,255,0.1);
+}
+
+.ops-head,
+.ops-row,
+.trust-item {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ops-head {
+  justify-content: space-between;
+  margin-bottom: 10px;
+  color: rgba(255,255,255,0.74);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.ops-head strong {
+  color: white;
+}
+
+.ops-list {
+  display: grid;
+  gap: 8px;
+}
+
+.ops-row {
+  min-height: 58px;
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(255,255,255,0.1);
+}
+
+.ops-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: white;
+}
+
+.tone-success .ops-icon { background: color-mix(in oklch, var(--c-success), transparent 12%); }
+.tone-info .ops-icon { background: color-mix(in oklch, var(--c-info), transparent 10%); }
+.tone-warn .ops-icon { background: color-mix(in oklch, var(--c-warn), transparent 8%); }
+
+.ops-row strong,
+.trust-item strong {
+  display: block;
+  color: white;
+  font-size: 0.9rem;
+}
+
+.ops-row small,
+.trust-item small {
+  display: block;
+  color: rgba(255,255,255,0.72);
+  font-size: 0.78rem;
+  margin-top: 1px;
+}
+
+.trust-list {
+  display: grid;
   gap: 10px;
 }
 
-.hero-actions .btn-ghost {
-  border-color: rgba(255,255,255,0.32);
-  color: #fff;
-  background: rgba(255,255,255,0.08);
-}
-
-.hero-actions .btn-ghost:hover { background: rgba(255,255,255,0.16); color: #fff; }
-
-.signal-marquee {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 620px);
-  overflow: hidden;
-  color: rgba(255,255,255,0.72);
-  mask-image: linear-gradient(90deg, transparent, black 16%, black 84%, transparent);
-}
-
-.signal-track {
-  display: flex;
-  gap: 28px;
-  width: max-content;
-  animation: marquee 18s linear infinite;
-}
-
-.signal-track span {
-  font-size: 0.82rem;
-  font-weight: 700;
-  white-space: nowrap;
+.trust-item {
+  align-items: flex-start;
+  color: var(--c-accent);
 }
 
 .login-panel {
@@ -244,66 +411,256 @@ h1 {
   align-self: center;
   gap: 14px;
   width: 100%;
-  max-width: 456px;
+  max-width: 520px;
   margin: 0 auto;
-  background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: 18px;
+  border-radius: 16px;
   padding: 18px;
-  box-shadow: var(--shadow);
+  background: var(--c-surface);
+  box-shadow: 0 6px 14px rgba(20, 24, 50, 0.08);
 }
 
-.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.panel-head p { margin: 0; font-weight: 800; }
-.panel-head span { color: var(--c-text-soft); font-size: 0.82rem; font-weight: 700; }
+.panel-head {
+  display: grid;
+  gap: 6px;
+}
 
-.roles { display: flex; flex-direction: column; gap: 10px; }
+.panel-chip {
+  padding: 6px 10px;
+  color: var(--c-primary);
+  background: var(--c-primary-soft);
+}
+
+.panel-head h2 {
+  font-size: 1.35rem;
+}
+
+.panel-head p {
+  margin: 0;
+  color: var(--c-text-soft);
+  font-size: 0.92rem;
+}
+
+.selected-role {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--c-surface-muted);
+}
+
+.selected-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  color: var(--c-primary);
+  background: color-mix(in oklch, var(--c-primary-soft), white 28%);
+}
+
+.selected-role strong {
+  display: block;
+  font-size: 0.98rem;
+}
+
+.selected-role p {
+  margin: 3px 0 0;
+  color: var(--c-text-soft);
+  font-size: 0.86rem;
+}
+
+.cue-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.cue-row span {
+  border-radius: 999px;
+  padding: 4px 8px;
+  color: var(--c-primary);
+  background: var(--c-primary-soft);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.roles {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .role {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto 18px;
   align-items: center;
   gap: 12px;
-  min-height: 68px;
+  min-height: 70px;
   padding: 11px 12px;
   border: 1px solid var(--c-border);
   border-radius: 14px;
   background: #fff;
   color: var(--c-text);
   text-align: left;
-  transition: border .18s ease, background .18s ease, transform .12s ease;
+  transition: transform .12s ease, border-color .18s ease, background .18s ease;
 }
-.role:hover, .role.active { border-color: color-mix(in oklch, var(--c-primary), white 30%); background: var(--c-primary-soft); }
-.role:active { transform: scale(0.99); }
-.role-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--c-primary); background: color-mix(in oklch, var(--c-primary-soft), white 34%); }
-.role-label { display: block; font-weight: 800; }
-.role-desc { display: block; font-size: 0.8rem; color: var(--c-text-soft); margin-top: 2px; }
 
-.preview-card {
+.role:hover,
+.role.active {
+  border-color: color-mix(in oklch, var(--c-primary), white 28%);
+  background: var(--c-primary-soft);
+}
+
+.role:focus-visible {
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--c-ring), transparent 72%);
+}
+
+.role:focus-visible .role-ico {
+  color: white;
+  background: var(--c-primary);
+}
+
+.role:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.role-ico {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--c-primary);
+  background: color-mix(in oklch, var(--c-primary-soft), white 34%);
+}
+
+.role-copy {
+  min-width: 0;
+}
+
+.role-label,
+.role-desc {
+  display: block;
+}
+
+.role-label {
+  font-weight: 800;
+}
+
+.role-desc {
+  margin-top: 2px;
+  color: var(--c-text-soft);
+  font-size: 0.8rem;
+}
+
+.role-action {
+  color: var(--c-primary);
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.role-chevron {
+  color: var(--c-primary);
+}
+
+.role-snapshot {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--c-surface-muted);
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.preview-card p { margin: 2px 0 0; color: var(--c-text-soft); font-size: 0.82rem; }
-.preview-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--c-warn); background: var(--c-accent-soft); }
-.note { text-align: center; font-size: 0.78rem; color: var(--c-text-faint); margin: 0; }
 
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+.role-snapshot span {
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: var(--c-text-soft);
+  background: var(--c-surface-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.note {
+  margin: 0;
+  color: var(--c-text-faint);
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .login {
+    padding: 12px;
+  }
+
+  .login-hero {
+    min-height: auto;
+    gap: 18px;
+    padding: 20px;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+
+  .ops-board,
+  .trust-list {
+    display: none;
+  }
+
+  .login-panel {
+    padding: 14px;
+  }
+
+  .role {
+    grid-template-columns: 44px minmax(0, 1fr) 18px;
+  }
+
+  .role-action {
+    display: none;
+  }
 }
 
 @media (min-width: 900px) {
   .login {
-    grid-template-columns: minmax(0, 1.18fr) minmax(360px, 0.82fr);
+    grid-template-columns: minmax(0, 1.08fr) minmax(390px, 0.92fr);
+    gap: 22px;
     padding: 28px;
   }
-  .login-hero { min-height: calc(100vh - 56px); }
+
+  .login-hero {
+    min-height: calc(100vh - 56px);
+    padding: 40px;
+  }
+
+  h1 {
+    font-size: 4.2rem;
+  }
+
+  .trust-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .signal-track { animation: none; }
+  .role,
+  .btn {
+    transition: none;
+  }
 }
 </style>

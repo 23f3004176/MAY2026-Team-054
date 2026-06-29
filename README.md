@@ -42,6 +42,21 @@ Habitia supports five demo roles:
 | Security Guard | Verify visitor OTPs, allow entry, log walk-ins, manage couriers |
 | Committee Member | Review finances, polls, work progress, forecasts, reports |
 
+## Demo Login Behavior
+
+The V1 frontend uses a role-entry screen instead of a real username/password
+login. Reviewers can choose any of the five roles in one click and immediately
+enter that role's workspace.
+
+This is intentional for Milestone review:
+
+- No backend is required.
+- No real authentication, OTP, payment, or AI service is called.
+- Pinia mock data drives each role's dashboard, navigation, forms, and simulated
+  workflow states.
+- Role cards are keyboard accessible; use Tab to reach the cards, arrow keys to
+  move between them, and Enter to open a workspace.
+
 ## Feature Scope
 
 | Epic | Scope |
