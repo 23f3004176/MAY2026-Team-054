@@ -18,6 +18,8 @@ const role = computed(() => auth.role || ROLES.RESIDENT)
 const profile = computed(() => auth.profile || {})
 const collectionPct = computed(() =>
   Math.round((data.collectionStats.collected / data.collectionStats.expected) * 100))
+const collectionGap = computed(() =>
+  Math.max(data.collectionStats.expected - data.collectionStats.collected, 0))
 const residentComplaints = computed(() =>
   data.complaints.filter((complaint) => complaint.flat === profile.value.flat))
 const openPolls = computed(() => data.polls.filter((poll) => poll.status === 'open'))
@@ -354,6 +356,13 @@ onMounted(() => {
             </article>
             <article class="finance-row">
               <span>
+                <strong>Collection gap</strong>
+                <small>{{ data.collectionStats.defaulters }} flats still need follow-up</small>
+              </span>
+              <strong>{{ inrShort(collectionGap) }}</strong>
+            </article>
+            <article class="finance-row">
+              <span>
                 <strong>Expenses recorded</strong>
                 <small>{{ flaggedExpenses.length }} flagged for review</small>
               </span>
@@ -436,12 +445,27 @@ onMounted(() => {
             <span>{{ poll.question }}</span>
             <strong>{{ poll.closes }}</strong>
           </article>
+          <article v-for="pass in data.preApprovals.slice(0, 2)" :key="pass.id" class="notice-row">
+            <span class="attention-icon tone-success"><IconSymbol name="visitorApproved" :size="18" /></span>
+            <span>
+              <strong>{{ pass.name }}</strong>
+              <small>{{ pass.code }} · valid until {{ pass.validUntil }}</small>
+            </span>
+          </article>
         </template>
 
         <template v-else-if="role === ROLES.SECRETARY">
           <article v-for="member in data.staff.slice(0, 4)" :key="member.id" class="compact-row">
             <span>{{ member.name }}</span>
             <strong :class="{ ok: member.present }">{{ member.present ? 'Present' : 'Away' }}</strong>
+          </article>
+          <article v-for="work in activeWork.slice(0, 2)" :key="work.id" class="work-row">
+            <div class="row-between">
+              <strong>{{ work.title }}</strong>
+              <span>{{ work.progress }}%</span>
+            </div>
+            <div class="progress"><span :style="{ width: `${work.progress}%` }"></span></div>
+            <small>{{ work.vendor }} · due {{ work.due }}</small>
           </article>
           <article v-for="item in pinnedAnnouncements" :key="item.id" class="notice-row">
             <span class="attention-icon tone-warn"><IconSymbol name="pin" :size="18" /></span>
@@ -475,6 +499,13 @@ onMounted(() => {
             <span>{{ visitor.name }}</span>
             <strong>{{ visitor.flat }}</strong>
           </article>
+          <article class="checklist-row">
+            <span class="attention-icon tone-info"><IconSymbol name="tasks" :size="18" /></span>
+            <div>
+              <strong>Shift checklist</strong>
+              <small>Verify OTPs, log courier handoffs, and mark entries inside.</small>
+            </div>
+          </article>
           <article v-for="guard in guardsOnDuty" :key="guard.id" class="notice-row">
             <span class="attention-icon tone-success"><IconSymbol name="shield" :size="18" /></span>
             <span>
@@ -485,6 +516,13 @@ onMounted(() => {
         </template>
 
         <template v-else>
+          <article class="checklist-row">
+            <span class="attention-icon tone-info"><IconSymbol name="report" :size="18" /></span>
+            <div>
+              <strong>Report packet ready</strong>
+              <small>Finance, work progress, and poll signals can be consolidated for the next meeting.</small>
+            </div>
+          </article>
           <article v-for="work in activeWork" :key="work.id" class="work-row">
             <div class="row-between">
               <strong>{{ work.title }}</strong>
@@ -738,6 +776,7 @@ onMounted(() => {
 .notice-row,
 .compact-row,
 .finance-row,
+.checklist-row,
 .work-row {
   display: flex;
   align-items: center;
@@ -875,6 +914,21 @@ onMounted(() => {
 
 .notice-row {
   align-items: flex-start;
+}
+
+.checklist-row {
+  align-items: flex-start;
+  color: var(--c-text);
+}
+
+.checklist-row strong,
+.checklist-row small {
+  display: block;
+}
+
+.checklist-row small {
+  color: var(--c-text-soft);
+  font-size: 0.78rem;
 }
 
 .compact-row strong.ok {
