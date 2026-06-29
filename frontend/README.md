@@ -9,6 +9,8 @@ A mobile-first, responsive Vue 3 single-page application implementing the user s
 - **Vue Router 4** — role-guarded routes, lazy-loaded views
 - **Pinia** — auth + mock data stores
 - **Vite 6** — dev server & build
+- **@lucide/vue** — consistent product icons
+- **GSAP** — restrained motion for role entry and later stateful flows
 - Plain CSS with design tokens (no UI framework) — mobile-first, then PC.
 
 ## Run it
@@ -50,7 +52,7 @@ src/
   config/roles.js       role + navigation definitions
   stores/auth.js        session / role
   stores/data.js        mock data + actions (all epics)
-  components/           AppLayout, StatCard, PageHeader, AppModal
+  components/           AppLayout, IconSymbol, StatCard, PageHeader, AppModal
   views/                LoginView, DashboardView, finance/, security/,
                         complaints/, community/, operations/, ai/
 ```
