@@ -885,6 +885,22 @@ onMounted(() => {
   justify-content: space-between;
 }
 
+.finance-row > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.finance-row > span strong,
+.finance-row > span small {
+  display: block;
+}
+
+.finance-row > span small {
+  color: var(--c-text-soft);
+  font-size: 0.78rem;
+}
+
 .finance-row > strong,
 .compact-row strong {
   white-space: nowrap;
