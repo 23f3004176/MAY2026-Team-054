@@ -45,6 +45,8 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
 
 <template>
   <div class="shell">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
     <!-- Desktop sidebar -->
     <aside class="sidebar">
       <div class="brand">
@@ -54,7 +56,7 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
           <div class="brand-sub">{{ data.society.name }}</div>
         </div>
       </div>
-      <nav class="side-nav">
+      <nav class="side-nav" aria-label="Primary navigation">
         <template v-for="(items, group) in grouped" :key="group">
           <div class="side-group">{{ group }}</div>
           <button
@@ -75,7 +77,10 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
             <div class="profile-role">{{ auth.profile.label }}</div>
           </div>
         </div>
-        <button class="btn btn-ghost btn-block btn-sm mt-8" @click="logout">Sign out</button>
+        <button class="btn btn-ghost btn-block btn-sm mt-8" @click="logout">
+          <IconSymbol name="logOut" :size="16" />
+          Sign out
+        </button>
       </div>
     </aside>
 
@@ -95,14 +100,14 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
         </div>
       </header>
 
-      <main class="content">
+      <main id="main-content" class="content" tabindex="-1">
         <div class="container">
           <slot />
         </div>
       </main>
 
       <!-- Mobile bottom nav -->
-      <nav class="bottom-nav">
+      <nav class="bottom-nav" aria-label="Primary mobile navigation">
         <button
           v-for="item in primaryNav" :key="item.key"
           class="bn-item" :class="{ active: route.path === item.to }"
@@ -122,7 +127,7 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
       <div v-if="drawerOpen" class="scrim" @click="drawerOpen = false"></div>
     </transition>
     <transition name="slide">
-      <aside v-if="drawerOpen" class="drawer">
+      <aside v-if="drawerOpen" class="drawer" role="dialog" aria-modal="true" aria-label="Navigation menu">
         <div class="brand">
           <span class="brand-logo"><IconSymbol name="building" :size="22" /></span>
           <div><div class="brand-name">Habitia</div><div class="brand-sub">{{ auth.profile.label }}</div></div>
@@ -130,7 +135,7 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
             <IconSymbol name="close" :size="20" />
           </button>
         </div>
-        <nav class="side-nav">
+        <nav class="side-nav" aria-label="Full mobile navigation">
           <template v-for="(items, group) in grouped" :key="group">
             <div class="side-group">{{ group }}</div>
             <button
@@ -143,7 +148,10 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
             </button>
           </template>
         </nav>
-        <button class="btn btn-ghost btn-block mt-16" @click="logout">Sign out</button>
+        <button class="btn btn-ghost btn-block mt-16" @click="logout">
+          <IconSymbol name="logOut" :size="16" />
+          Sign out
+        </button>
       </aside>
     </transition>
   </div>
@@ -151,6 +159,21 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
 
 <style scoped>
 .shell { display: flex; min-height: 100vh; }
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 70;
+  transform: translateY(-140%);
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: #fff;
+  background: var(--c-primary);
+  font-weight: 800;
+  box-shadow: var(--shadow-sm);
+  transition: transform .16s ease;
+}
+.skip-link:focus { transform: translateY(0); }
 
 /* sidebar — hidden on mobile */
 .sidebar { display: none; }
