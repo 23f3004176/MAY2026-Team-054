@@ -610,6 +610,7 @@ h1 {
 
   .login-hero {
     min-height: auto;
+    gap: 18px;
     padding: 20px;
   }
 
@@ -617,7 +618,8 @@ h1 {
     font-size: 2rem;
   }
 
-  .ops-board {
+  .ops-board,
+  .trust-list {
     display: none;
   }
 
