@@ -234,7 +234,14 @@ onMounted(() => {
         <span>{{ data.society.name }}</span>
         <strong>{{ profile.name }}</strong>
         <small>{{ profile.flat }} · {{ profile.label }}</small>
-        <div class="profile-meter">
+        <div
+          class="profile-meter"
+          role="progressbar"
+          aria-label="Society collection health"
+          :aria-valuenow="collectionPct"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
           <span :style="{ width: `${Math.min(collectionPct, 100)}%` }"></span>
         </div>
         <em>{{ collectionPct }}% society collection health</em>
@@ -328,12 +335,26 @@ onMounted(() => {
             <div class="mini-panel">
               <span>Collection</span>
               <strong>{{ collectionPct }}%</strong>
-              <div class="progress"><span :style="{ width: `${collectionPct}%` }"></span></div>
+              <div
+                class="progress"
+                role="progressbar"
+                aria-label="Collection progress"
+                :aria-valuenow="collectionPct"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              ><span :style="{ width: `${collectionPct}%` }"></span></div>
             </div>
             <div class="mini-panel">
               <span>Staff present</span>
               <strong>{{ staffAttendancePct }}%</strong>
-              <div class="progress"><span :style="{ width: `${staffAttendancePct}%` }"></span></div>
+              <div
+                class="progress"
+                role="progressbar"
+                aria-label="Staff attendance progress"
+                :aria-valuenow="staffAttendancePct"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              ><span :style="{ width: `${staffAttendancePct}%` }"></span></div>
             </div>
           </div>
         </template>
@@ -372,7 +393,14 @@ onMounted(() => {
           <div class="category-list" aria-label="Expense categories">
             <div v-for="item in data.expenseByCategory.slice(0, 4)" :key="item.category" class="category-row">
               <span>{{ item.category }}</span>
-              <div class="bar"><span :style="{ width: `${Math.max(12, Math.round((item.amount / data.totalExpenses) * 100))}%` }"></span></div>
+              <div
+                class="bar"
+                role="progressbar"
+                :aria-label="`${item.category} expense share`"
+                :aria-valuenow="Math.round((item.amount / data.totalExpenses) * 100)"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              ><span :style="{ width: `${Math.max(12, Math.round((item.amount / data.totalExpenses) * 100))}%` }"></span></div>
               <strong>{{ inrShort(item.amount) }}</strong>
             </div>
           </div>
@@ -464,7 +492,14 @@ onMounted(() => {
               <strong>{{ work.title }}</strong>
               <span>{{ work.progress }}%</span>
             </div>
-            <div class="progress"><span :style="{ width: `${work.progress}%` }"></span></div>
+            <div
+              class="progress"
+              role="progressbar"
+              :aria-label="`${work.title} progress`"
+              :aria-valuenow="work.progress"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            ><span :style="{ width: `${work.progress}%` }"></span></div>
             <small>{{ work.vendor }} · due {{ work.due }}</small>
           </article>
           <article v-for="item in pinnedAnnouncements" :key="item.id" class="notice-row">
@@ -528,7 +563,14 @@ onMounted(() => {
               <strong>{{ work.title }}</strong>
               <span>{{ work.progress }}%</span>
             </div>
-            <div class="progress"><span :style="{ width: `${work.progress}%` }"></span></div>
+            <div
+              class="progress"
+              role="progressbar"
+              :aria-label="`${work.title} progress`"
+              :aria-valuenow="work.progress"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            ><span :style="{ width: `${work.progress}%` }"></span></div>
             <small>{{ work.vendor }} · due {{ work.due }}</small>
           </article>
           <button class="btn btn-primary btn-block" type="button" @click="go('/ai/reports')">
