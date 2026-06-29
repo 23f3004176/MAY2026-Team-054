@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useDataStore } from '@/stores/data'
 import PageHeader from '@/components/PageHeader.vue'
 import AppModal from '@/components/AppModal.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const showAdd = ref(false)
@@ -34,7 +35,7 @@ function add() {
       </div>
     </div>
 
-    <div v-if="!data.preApprovals.length" class="empty"><div class="big">✅</div>No pre-approved visitors yet.</div>
+    <div v-if="!data.preApprovals.length" class="empty"><IconSymbol name="visitorApproved" :size="40" />No pre-approved visitors yet.</div>
 
     <AppModal v-if="showAdd" title="Pre-approve a visitor" @close="showAdd = false">
       <div class="field"><label>Visitor / group name</label><input class="input" v-model="form.name" placeholder="e.g. House help, Guests" /></div>

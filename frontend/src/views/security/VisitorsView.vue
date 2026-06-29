@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useDataStore } from '@/stores/data'
 import PageHeader from '@/components/PageHeader.vue'
 import AppModal from '@/components/AppModal.vue'
+import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const showAdd = ref(false)
@@ -12,6 +13,7 @@ const error = ref('')
 const form = ref({ name: '', flat: '', purpose: 'Delivery' })
 
 const statusBadge = { awaiting: 'badge-warn', verified: 'badge-success', inside: 'badge-info' }
+const purposeIcon = { Delivery: 'courier', Service: 'maintenance', Personal: 'visitor', Cab: 'visitor' }
 
 function openVerify(v) { verifyTarget.value = v; otpInput.value = ''; error.value = '' }
 function doVerify() {
@@ -38,7 +40,7 @@ function addVisitor() {
     <div class="card card-pad-0">
       <ul class="list">
         <li v-for="v in data.visitors" :key="v.id" class="list-row">
-          <span class="icon-circle">{{ v.purpose === 'Delivery' ? '📦' : v.purpose === 'Service' ? '🔧' : '👤' }}</span>
+          <span class="icon-circle"><IconSymbol :name="purposeIcon[v.purpose] || 'visitor'" :size="21" /></span>
           <div class="grow">
             <div style="font-weight:600">{{ v.name }}</div>
             <div class="faint" style="font-size:0.78rem">
