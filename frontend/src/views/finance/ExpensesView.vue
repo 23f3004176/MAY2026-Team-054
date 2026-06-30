@@ -52,6 +52,7 @@ const hasErrors = computed(() => Object.values(formErrors.value).some(Boolean))
 const flaggedTotal = computed(() =>
   data.expenses.filter((expense) => expense.flagged).reduce((sum, expense) => sum + expense.amount, 0))
 const aiCategorizedCount = computed(() => data.expenses.filter((expense) => expense.aiCategorized).length)
+const willBeFlagged = computed(() => Number(form.value.amount) > 50000)
 
 function openAdd() {
   resetForm()
@@ -250,8 +251,15 @@ onMounted(() => {
         </label>
 
         <div class="form-note">
-          <IconSymbol name="assistant" :size="17" />
-          <span>Entries above {{ inr(50000) }} are automatically marked for review in this demo.</span>
+          <IconSymbol :name="willBeFlagged ? 'error' : 'assistant'" :size="17" />
+          <span>
+            <template v-if="willBeFlagged">
+              This entry will be saved with a flagged review state.
+            </template>
+            <template v-else>
+              Entries above {{ inr(50000) }} are automatically marked for review in this demo.
+            </template>
+          </span>
         </div>
 
         <button class="btn btn-primary btn-block" type="submit" :disabled="saveState === 'saving'">
