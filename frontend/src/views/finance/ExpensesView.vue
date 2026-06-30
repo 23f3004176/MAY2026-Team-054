@@ -158,7 +158,7 @@ onMounted(() => {
       <div class="list-head">
         <div>
           <h3>{{ filter === 'All' ? 'All expenses' : `${filter} expenses` }}</h3>
-          <p>{{ filtered.length }} entries shown with vendor, category, and review status.</p>
+          <p>{{ filtered.length }} entries match the selected treasury review state.</p>
         </div>
       </div>
 
@@ -257,7 +257,7 @@ onMounted(() => {
               This entry will be saved with a flagged review state.
             </template>
             <template v-else>
-              Entries above {{ inr(50000) }} are automatically marked for review in this demo.
+              Entries above {{ inr(50000) }} are automatically marked for treasury review.
             </template>
           </span>
         </div>

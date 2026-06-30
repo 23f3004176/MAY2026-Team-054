@@ -96,7 +96,7 @@ onMounted(() => {
         <div class="panel-head">
           <div>
             <h3>Expenses by category</h3>
-            <p>Largest categories are shown first for faster treasury review.</p>
+            <p>Largest categories stay first so treasury can review spend movement quickly.</p>
           </div>
           <span class="badge badge-info">{{ categories.length }} categories</span>
         </div>

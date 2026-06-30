@@ -25,7 +25,7 @@ const methods = [
   { key: 'UPI', icon: 'payment', detail: 'Fastest for monthly dues' },
   { key: 'Card', icon: 'credit', detail: 'Credit or debit card' },
   { key: 'Net Banking', icon: 'bank', detail: 'Bank transfer simulation' },
-  { key: 'Wallet', icon: 'wallet', detail: 'Wallet balance demo' },
+  { key: 'Wallet', icon: 'wallet', detail: 'Use wallet balance' },
 ]
 
 function openPayment(id) {
@@ -77,8 +77,7 @@ onMounted(() => {
         </span>
         <h2>{{ pendingBills.length ? `${inr(data.pendingDuesTotal)} pending` : 'All dues are clear' }}</h2>
         <p>
-          Pending bills, paid history, payment method selection, and receipt placeholders
-          are shown in one mobile-friendly flow.
+          Settle monthly dues in a few taps and keep every receipt ready for society records.
         </p>
       </div>
 
@@ -109,7 +108,7 @@ onMounted(() => {
       <div class="bill-head">
         <div>
           <h3>{{ activeTab === 'pending' ? 'Pending maintenance' : 'Paid maintenance' }}</h3>
-          <p>{{ activeTab === 'pending' ? 'Complete payment and receive a receipt placeholder.' : 'Receipt and export actions are placeholders for V1.' }}</p>
+          <p>{{ activeTab === 'pending' ? 'Complete payment and receive a receipt reference.' : 'Receipts stay ready for export and sharing.' }}</p>
         </div>
       </div>
 
@@ -156,8 +155,8 @@ onMounted(() => {
 
     <section class="card receipt-panel" data-reveal>
       <div>
-        <h3>Receipt and export placeholder</h3>
-        <p>V1 does not call a payment gateway. Successful payments update local Pinia state and show a mock receipt reference.</p>
+        <h3>Receipt center</h3>
+        <p>Paid maintenance receipts are grouped here for records, export, and resident follow-up.</p>
       </div>
       <button class="btn btn-ghost" type="button" :disabled="!paidBills.length">
         <IconSymbol name="download" :size="16" />
