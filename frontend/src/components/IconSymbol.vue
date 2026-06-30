@@ -80,6 +80,7 @@ const ICONS = {
   close: X,
   committee: Landmark,
   complaint: Wrench,
+  credit: CreditCard,
   courier: Package,
   courierDone: PackageCheck,
   dashboard: LayoutDashboard,
