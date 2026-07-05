@@ -1,34 +1,47 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { gsap } from 'gsap'
 import { useDataStore } from '@/stores/data'
 import { inr } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
+const pageRef = ref(null)
 const tab = ref('report')
-
-// Financial report
 const reportState = ref('idle')
-function genReport() {
-  reportState.value = 'generating'
-  setTimeout(() => { reportState.value = 'ready' }, 1400)
-}
-
-// MoM generator
 const momState = ref('idle')
 const transcript = ref('')
+const exportNotice = ref('')
 const mom = ref(null)
+
+const netBalance = computed(() => data.collectionStats.collected - data.totalExpenses)
+const reportRows = computed(() => [
+  { label: 'Maintenance collected', value: inr(data.collectionStats.collected), tone: 'success' },
+  { label: 'Total expenses', value: inr(data.totalExpenses), tone: 'warn' },
+  { label: 'Net operating balance', value: inr(netBalance.value), tone: 'primary' },
+  { label: 'Defaulters', value: data.collectionStats.defaulters, tone: 'info' },
+])
+
+function genReport() {
+  reportState.value = 'generating'
+  exportNotice.value = ''
+  window.setTimeout(() => {
+    reportState.value = 'ready'
+  }, 780)
+}
+
 function genMom() {
   momState.value = 'processing'
-  setTimeout(() => {
+  exportNotice.value = ''
+  window.setTimeout(() => {
     mom.value = {
-      title: 'Committee Meeting — Minutes',
+      title: 'Committee Meeting Minutes',
       date: '2026-06-30',
-      summary: 'The committee reviewed June finances, approved the EV-charging proposal pending a poll, and prioritised the basement water-leakage complaint.',
+      summary: 'The committee reviewed June finances, approved the EV charging proposal pending a poll, and prioritized the basement water leakage complaint.',
       decisions: [
-        'Approve repainting of Block C (vendor: ColorPro).',
-        'Initiate resident poll on EV charging funding model.',
+        'Approve repainting of Block C with ColorPro.',
+        'Run a resident poll on EV charging funding model.',
         'Escalate basement parking water leakage as high priority.',
       ],
       actions: [
@@ -38,85 +51,414 @@ function genMom() {
       ],
     }
     momState.value = 'ready'
-  }, 1600)
+  }, 860)
 }
+
+function exportFile(kind) {
+  exportNotice.value = `${kind} export is prepared as a V1 placeholder.`
+}
+
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+  gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
+    y: 8,
+    opacity: 0,
+    duration: 0.2,
+    ease: 'power2.out',
+    stagger: 0.025,
+  })
+})
 </script>
 
 <template>
-  <div>
-    <PageHeader title="Reports & Meeting Minutes" sub="AI-generated financial reports and MoM summaries" />
+  <div class="reports-page" ref="pageRef">
+    <PageHeader title="Reports & Meeting Minutes" sub="Generate structured finance reports and committee summaries." />
 
-    <div class="tabs mb-16">
-      <button class="tab" :class="{ active: tab === 'report' }" @click="tab = 'report'"><IconSymbol name="report" :size="15" /> Financial Report</button>
-      <button class="tab" :class="{ active: tab === 'mom' }" @click="tab = 'mom'"><IconSymbol name="tasks" :size="15" /> Meeting Minutes</button>
+    <section class="reports-hero" data-reveal>
+      <div>
+        <span class="reports-pill">
+          <IconSymbol name="report" :size="16" />
+          AI document desk
+        </span>
+        <h2>Financial reports and MoM in reviewable format</h2>
+        <p>Every generated output stays structured, inspectable, and export-ready for committee or society records.</p>
+      </div>
+      <div class="reports-stat">
+        <span>Net balance</span>
+        <strong>{{ inr(netBalance) }}</strong>
+        <small>June 2026 draft report</small>
+      </div>
+    </section>
+
+    <div v-if="exportNotice" class="notice-strip" role="status" data-reveal>
+      <IconSymbol name="download" :size="18" />
+      {{ exportNotice }}
     </div>
 
-    <!-- Financial report -->
-    <div v-if="tab === 'report'">
-      <div v-if="reportState === 'idle'" class="card center" style="padding:32px">
-        <div class="report-icon"><IconSymbol name="report" :size="38" /></div>
-        <p style="font-weight:600" class="mt-8">Generate monthly financial report</p>
-        <p class="muted" style="font-size:0.86rem">AI compiles collections, expenses and category breakdown into a shareable report.</p>
-        <button class="btn btn-primary mt-16" @click="genReport">Generate June 2026 report</button>
-      </div>
+    <section class="tabs report-tabs" data-reveal aria-label="Report tool">
+      <button class="tab" :class="{ active: tab === 'report' }" type="button" @click="tab = 'report'">
+        <IconSymbol name="report" :size="15" />
+        Financial Report
+      </button>
+      <button class="tab" :class="{ active: tab === 'mom' }" type="button" @click="tab = 'mom'">
+        <IconSymbol name="tasks" :size="15" />
+        Meeting Minutes
+      </button>
+    </section>
 
-      <div v-else-if="reportState === 'generating'" class="card center" style="padding:40px">
-        <div class="scanner"><IconSymbol name="chart" :size="46" /></div><p class="mt-16" style="font-weight:600">Compiling report…</p>
-      </div>
-
-      <div v-else class="card">
-        <div class="row-between mb-16">
-          <div><strong>Financial Report — June 2026</strong><div class="faint ai-meta"><IconSymbol name="assistant" :size="13" /> {{ data.society.name }} · AI-generated</div></div>
-          <button class="btn btn-sm"><IconSymbol name="download" :size="15" /> Export PDF</button>
-        </div>
-        <div class="rep-row"><span>Maintenance collected</span><strong class="ok">{{ inr(data.collectionStats.collected) }}</strong></div>
-        <div class="rep-row"><span>Total expenses</span><strong class="warn">{{ inr(data.totalExpenses) }}</strong></div>
-        <div class="rep-row"><span>Net balance</span><strong>{{ inr(data.collectionStats.collected - data.totalExpenses) }}</strong></div>
-        <div class="rep-row"><span>Defaulters</span><strong>{{ data.collectionStats.defaulters }}</strong></div>
-        <div class="divider"></div>
-        <div class="card-title mb-8" style="font-size:0.9rem">Expense breakdown</div>
-        <div v-for="c in data.expenseByCategory" :key="c.category" class="rep-row sm"><span>{{ c.category }}</span><span>{{ inr(c.amount) }}</span></div>
-        <p class="muted mt-16 summary-note"><IconSymbol name="pin" :size="15" /> Summary: Collections covered all operating expenses with a healthy surplus. One transaction was flagged for review.</p>
-      </div>
-    </div>
-
-    <!-- MoM -->
-    <div v-else>
-      <div v-if="momState !== 'ready'" class="card">
-        <p class="muted mb-16" style="font-size:0.88rem">Paste a meeting transcript or recording notes — AI converts it into structured minutes with decisions and action items.</p>
-        <textarea class="textarea" v-model="transcript" placeholder="Paste meeting notes or transcript here… (demo will generate a sample MoM)" style="min-height:130px"></textarea>
-        <button class="btn btn-primary btn-block mt-16" :disabled="momState === 'processing'" @click="genMom">
-          <template v-if="momState === 'processing'">Summarising…</template>
-          <template v-else><IconSymbol name="assistant" :size="17" /> Generate Minutes</template>
+    <section v-if="tab === 'report'" data-reveal>
+      <div v-if="reportState === 'idle'" class="generator-card card">
+        <span class="generator-icon">
+          <IconSymbol name="report" :size="38" />
+        </span>
+        <h3>Generate June 2026 financial report</h3>
+        <p>AI compiles collection, expenses, category breakdown, defaulters, and a treasurer-ready summary.</p>
+        <button class="btn btn-primary" type="button" @click="genReport">
+          <IconSymbol name="assistant" :size="17" />
+          Generate report
         </button>
       </div>
 
-      <div v-else class="card">
-        <div class="row-between mb-16">
-          <div><strong>{{ mom.title }}</strong><div class="faint ai-meta"><IconSymbol name="assistant" :size="13" /> {{ mom.date }} · AI summary</div></div>
-          <button class="btn btn-sm" @click="momState = 'idle'">New</button>
+      <div v-else-if="reportState === 'generating'" class="generator-card card" role="status">
+        <span class="generator-icon pulsing">
+          <IconSymbol name="chart" :size="42" />
+        </span>
+        <h3>Compiling report</h3>
+        <p>Summarising collections, expense categories, and flagged treasury items.</p>
+      </div>
+
+      <div v-else class="report-card card">
+        <div class="report-head">
+          <div>
+            <h3>Financial Report — June 2026</h3>
+            <p><IconSymbol name="assistant" :size="14" /> {{ data.society.name }} · AI-generated draft</p>
+          </div>
+          <button class="btn btn-sm" type="button" @click="exportFile('Financial report PDF')">
+            <IconSymbol name="download" :size="15" />
+            Export PDF
+          </button>
         </div>
-        <p class="mb-16">{{ mom.summary }}</p>
-        <div class="card-title mb-8 icon-title"><IconSymbol name="decisions" :size="16" /> Decisions</div>
-        <ul class="bullets mb-16"><li v-for="(d, i) in mom.decisions" :key="i">{{ d }}</li></ul>
-        <div class="card-title mb-8 icon-title"><IconSymbol name="tasks" :size="16" /> Action items</div>
-        <div v-for="(a, i) in mom.actions" :key="i" class="action">
-          <div class="grow"><strong>{{ a.task }}</strong><div class="faint" style="font-size:0.76rem">{{ a.owner }} · due {{ a.due }}</div></div>
+
+        <div class="report-grid">
+          <div v-for="row in reportRows" :key="row.label" class="report-metric" :class="row.tone">
+            <span>{{ row.label }}</span>
+            <strong>{{ row.value }}</strong>
+          </div>
+        </div>
+
+        <div class="breakdown">
+          <h4>Expense breakdown</h4>
+          <div v-for="category in data.expenseByCategory" :key="category.category" class="breakdown-row">
+            <span>{{ category.category }}</span>
+            <strong>{{ inr(category.amount) }}</strong>
+          </div>
+        </div>
+
+        <div class="summary-note">
+          <IconSymbol name="pin" :size="16" />
+          Collections covered operating expenses with a healthy surplus. One expense remains flagged for review.
         </div>
       </div>
-    </div>
+    </section>
+
+    <section v-else data-reveal>
+      <div v-if="momState !== 'ready'" class="mom-card card">
+        <h3>Generate meeting minutes</h3>
+        <p>Paste notes or transcript text. The simulated AI produces summary, decisions, and action items.</p>
+        <label class="field" for="mom-transcript">
+          <span>Meeting notes or transcript</span>
+          <textarea
+            id="mom-transcript"
+            class="textarea"
+            v-model="transcript"
+            placeholder="Paste meeting notes here. A sample MoM will be generated for this V1 demo."
+          ></textarea>
+        </label>
+        <button class="btn btn-primary btn-block" type="button" :disabled="momState === 'processing'" @click="genMom">
+          <IconSymbol :name="momState === 'processing' ? 'ellipsis' : 'assistant'" :size="17" />
+          {{ momState === 'processing' ? 'Summarising...' : 'Generate minutes' }}
+        </button>
+      </div>
+
+      <div v-else class="mom-output card">
+        <div class="report-head">
+          <div>
+            <h3>{{ mom.title }}</h3>
+            <p><IconSymbol name="assistant" :size="14" /> {{ mom.date }} · AI summary</p>
+          </div>
+          <div class="output-actions">
+            <button class="btn btn-sm" type="button" @click="momState = 'idle'">New</button>
+            <button class="btn btn-primary btn-sm" type="button" @click="exportFile('Meeting minutes PDF')">
+              <IconSymbol name="download" :size="15" />
+              Export
+            </button>
+          </div>
+        </div>
+        <p class="mom-summary">{{ mom.summary }}</p>
+
+        <div class="mom-section">
+          <h4><IconSymbol name="decisions" :size="16" /> Decisions</h4>
+          <ul>
+            <li v-for="decision in mom.decisions" :key="decision">{{ decision }}</li>
+          </ul>
+        </div>
+
+        <div class="mom-section">
+          <h4><IconSymbol name="tasks" :size="16" /> Action items</h4>
+          <article v-for="action in mom.actions" :key="action.task" class="action-row">
+            <strong>{{ action.task }}</strong>
+            <span>{{ action.owner }} · due {{ action.due }}</span>
+          </article>
+        </div>
+      </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.rep-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--c-border); font-size: 0.92rem; }
-.rep-row.sm { padding: 7px 0; font-size: 0.86rem; color: var(--c-text-soft); }
-.ok { color: var(--c-success); } .warn { color: var(--c-warn); }
-.report-icon { width: 62px; height: 62px; display: grid; place-items: center; margin: 0 auto; border-radius: 18px; color: var(--c-primary); background: var(--c-primary-soft); }
-.scanner { color: var(--c-primary); display: inline-block; animation: pulse 1.2s infinite; }
-@keyframes pulse { 0%,100% { opacity: .4; } 50% { opacity: 1; } }
-.bullets li { padding: 6px 0 6px 4px; font-size: 0.9rem; }
-.action { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--c-bg); border-radius: 10px; margin-bottom: 8px; }
-.ai-meta, .summary-note, .icon-title { display: flex; align-items: center; gap: 7px; font-size: 0.84rem; }
-.ai-meta { font-size: 0.76rem; margin-top: 2px; }
+.reports-page {
+  display: grid;
+  gap: 16px;
+}
+
+.reports-hero {
+  display: grid;
+  gap: 16px;
+  border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
+  border-radius: 16px;
+  padding: 18px;
+  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+}
+
+.reports-pill,
+.notice-strip,
+.report-head,
+.report-head p,
+.summary-note,
+.mom-section h4,
+.output-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reports-pill {
+  width: fit-content;
+  color: var(--c-primary);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.reports-hero h2 {
+  margin-top: 10px;
+  font-size: 1.45rem;
+}
+
+.reports-hero p,
+.reports-stat span,
+.reports-stat small,
+.generator-card p,
+.report-head p,
+.report-metric span,
+.summary-note,
+.mom-card p,
+.mom-summary,
+.action-row span {
+  margin: 0;
+  color: var(--c-text-soft);
+}
+
+.reports-hero p {
+  margin-top: 6px;
+  max-width: 62ch;
+}
+
+.reports-stat {
+  min-height: 92px;
+  border-radius: 14px;
+  padding: 14px;
+  background: rgb(255 255 255 / 0.72);
+}
+
+.reports-stat span,
+.reports-stat small,
+.report-head p,
+.summary-note,
+.action-row span {
+  font-size: 0.84rem;
+}
+
+.reports-stat strong {
+  display: block;
+  margin-top: 12px;
+  font-size: 1.2rem;
+}
+
+.notice-strip {
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: var(--c-info-soft);
+  color: var(--c-info);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.report-tabs .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.generator-card {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 34px 20px;
+}
+
+.generator-icon {
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+}
+
+.pulsing {
+  animation: pulse 1.1s infinite;
+}
+
+.report-card,
+.mom-output,
+.mom-card {
+  display: grid;
+  gap: 16px;
+}
+
+.report-head {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.report-head h3,
+.generator-card h3,
+.mom-card h3 {
+  font-size: 1.04rem;
+}
+
+.report-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.report-metric {
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--c-surface-muted);
+}
+
+.report-metric strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-metric.success strong { color: var(--c-success); }
+.report-metric.warn strong { color: var(--c-warn); }
+.report-metric.primary strong { color: var(--c-primary); }
+.report-metric.info strong { color: var(--c-info); }
+
+.breakdown {
+  display: grid;
+  gap: 7px;
+}
+
+.breakdown h4,
+.mom-section h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.summary-note {
+  align-items: flex-start;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+}
+
+.field > span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--c-text-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.mom-card .textarea {
+  min-height: 150px;
+}
+
+.mom-section {
+  display: grid;
+  gap: 8px;
+}
+
+.mom-section ul {
+  display: grid;
+  gap: 7px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.action-row {
+  display: grid;
+  gap: 3px;
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: var(--c-surface-muted);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.97); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+@media (min-width: 760px) {
+  .reports-hero {
+    grid-template-columns: 1fr 280px;
+    align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulsing {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .report-head {
+    flex-wrap: wrap;
+  }
+
+  .output-actions {
+    width: 100%;
+  }
+}
 </style>

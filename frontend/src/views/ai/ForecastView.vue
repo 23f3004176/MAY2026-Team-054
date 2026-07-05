@@ -1,83 +1,354 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { gsap } from 'gsap'
 import { useDataStore } from '@/stores/data'
 import { inrShort, inr } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
-import StatCard from '@/components/StatCard.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
+const pageRef = ref(null)
 
-// simulated 6-month projection
 const history = [
-  { m: 'Feb', in: 1040000, out: 760000 },
-  { m: 'Mar', in: 1060000, out: 820000 },
-  { m: 'Apr', in: 1055000, out: 790000 },
-  { m: 'May', in: 1070000, out: 880000 },
-  { m: 'Jun', in: 982500, out: 191800 },
+  { month: 'Feb', inflow: 1040000, outflow: 760000 },
+  { month: 'Mar', inflow: 1060000, outflow: 820000 },
+  { month: 'Apr', inflow: 1055000, outflow: 790000 },
+  { month: 'May', inflow: 1070000, outflow: 880000 },
+  { month: 'Jun', inflow: 982500, outflow: 191800 },
 ]
 const forecast = [
-  { m: 'Jul', in: 1085000, out: 910000, projected: true },
-  { m: 'Aug', in: 1090000, out: 940000, projected: true },
-  { m: 'Sep', in: 1095000, out: 980000, projected: true },
+  { month: 'Jul', inflow: 1085000, outflow: 910000, projected: true },
+  { month: 'Aug', inflow: 1090000, outflow: 940000, projected: true },
+  { month: 'Sep', inflow: 1095000, outflow: 980000, projected: true },
 ]
 const series = [...history, ...forecast]
-const maxVal = computed(() => Math.max(...series.flatMap((s) => [s.in, s.out])))
-const closing = computed(() => series.reduce((bal, s) => bal + (s.in - s.out), 850000))
+const maxVal = computed(() => Math.max(...series.flatMap((item) => [item.inflow, item.outflow])))
+const closing = computed(() => series.reduce((balance, item) => balance + (item.inflow - item.outflow), 850000))
+const recoveryGap = computed(() => data.collectionStats.expected - data.collectionStats.collected)
+const chartSummary = computed(() =>
+  `Forecast compares inflow and outflow from February to September. Projected September closing balance is ${inr(closing.value)}. July to September are AI projected months.`)
+const insights = computed(() => [
+  {
+    icon: 'error',
+    tone: 'warn',
+    title: 'Outflow pressure rising',
+    body: 'Projected vendor and operating costs rise through September. Review recurring contracts before the next billing cycle.',
+  },
+  {
+    icon: 'insight',
+    tone: 'info',
+    title: 'Collection recovery opportunity',
+    body: `Following up with ${data.collectionStats.defaulters} defaulters can recover about ${inr(recoveryGap.value)}.`,
+  },
+  {
+    icon: 'success',
+    tone: 'success',
+    title: 'Corpus remains positive',
+    body: `Projected closing balance remains healthy at ${inrShort(closing.value)} if collections normalize in July.`,
+  },
+])
+
+function barHeight(value) {
+  return `${Math.max(6, Math.round((value / maxVal.value) * 100))}%`
+}
+
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+  gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
+    y: 8,
+    opacity: 0,
+    duration: 0.2,
+    ease: 'power2.out',
+    stagger: 0.025,
+  })
+})
 </script>
 
 <template>
-  <div>
-    <PageHeader title="AI Cash Flow Forecast" sub="Plan society finances proactively" />
+  <div class="forecast-page" ref="pageRef">
+    <PageHeader title="AI Cash Flow Forecast" sub="Projected inflow, outflow, and treasury risk signals." />
 
-    <div class="grid grid-2 grid-3-md mb-16">
-      <StatCard icon="bank" :value="inrShort(closing)" label="Projected closing balance (Sep)" tone="primary" />
-      <StatCard icon="trendIn" value="+3.1%" label="Inflow trend" tone="success" />
-      <StatCard icon="trendOut" value="+8.4%" label="Outflow trend" tone="warn" />
-    </div>
-
-    <div class="card mb-16">
-      <div class="card-title mb-16">Inflow vs outflow (6-month projection)</div>
-      <div class="chart">
-        <div v-for="s in series" :key="s.m" class="bar-group" :class="{ projected: s.projected }">
-          <div class="bars">
-            <div class="bar in" :style="{ height: (s.in / maxVal * 100) + '%' }"></div>
-            <div class="bar out" :style="{ height: (s.out / maxVal * 100) + '%' }"></div>
-          </div>
-          <span class="bar-label">{{ s.m }}</span>
+    <section class="forecast-hero" data-reveal>
+      <div>
+        <span class="forecast-pill">
+          <IconSymbol name="forecast" :size="16" />
+          September projection
+        </span>
+        <h2>{{ inrShort(closing) }} projected closing balance</h2>
+        <p>Simulated AI forecast uses collection trends, expected expenses, and category movement to support committee planning.</p>
+      </div>
+      <div class="forecast-stats">
+        <div>
+          <span>Inflow trend</span>
+          <strong>+3.1%</strong>
+        </div>
+        <div>
+          <span>Outflow trend</span>
+          <strong>+8.4%</strong>
         </div>
       </div>
-      <div class="row mt-16" style="gap:16px;font-size:0.8rem">
-        <span class="leg"><i class="sw in"></i> Inflow</span>
-        <span class="leg"><i class="sw out"></i> Outflow</span>
-        <span class="faint">Faded = AI projected</span>
-      </div>
-    </div>
+    </section>
 
-    <div class="card">
-      <div class="card-title mb-8 insight-title"><IconSymbol name="assistant" :size="17" /> AI insights</div>
-      <ul class="insights">
-        <li><IconSymbol name="error" :size="16" /> Outflow is trending <strong>8.4% higher</strong> than inflow — consider reviewing vendor contracts.</li>
-        <li><IconSymbol name="insight" :size="16" /> Maintenance collection dipped in June. Following up with <strong>{{ data.collectionStats.defaulters }} defaulters</strong> could recover ~{{ inr(data.collectionStats.expected - data.collectionStats.collected) }}.</li>
-        <li><IconSymbol name="success" :size="16" /> Corpus remains healthy; projected closing balance stays positive through September.</li>
-      </ul>
-    </div>
+    <section class="chart-card card" data-reveal>
+      <div class="chart-head">
+        <div>
+          <h3>Inflow vs outflow</h3>
+          <p>{{ chartSummary }}</p>
+        </div>
+        <div class="legend" aria-hidden="true">
+          <span><i class="sw inflow"></i>Inflow</span>
+          <span><i class="sw outflow"></i>Outflow</span>
+        </div>
+      </div>
+
+      <div class="chart" role="img" :aria-label="chartSummary">
+        <div v-for="item in series" :key="item.month" class="bar-group" :class="{ projected: item.projected }">
+          <div class="bars">
+            <span
+              class="bar inflow"
+              :style="{ height: barHeight(item.inflow) }"
+              :title="`${item.month} inflow ${inr(item.inflow)}`"
+            ></span>
+            <span
+              class="bar outflow"
+              :style="{ height: barHeight(item.outflow) }"
+              :title="`${item.month} outflow ${inr(item.outflow)}`"
+            ></span>
+          </div>
+          <strong>{{ item.month }}</strong>
+          <small v-if="item.projected">Projected</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="insight-grid" data-reveal>
+      <article v-for="insight in insights" :key="insight.title" class="insight-card" :class="insight.tone">
+        <span class="icon-circle">
+          <IconSymbol :name="insight.icon" :size="20" />
+        </span>
+        <div>
+          <h3>{{ insight.title }}</h3>
+          <p>{{ insight.body }}</p>
+        </div>
+      </article>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.chart { display: flex; align-items: flex-end; gap: 8px; height: 180px; }
-.bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
-.bars { flex: 1; display: flex; align-items: flex-end; gap: 3px; width: 100%; justify-content: center; }
-.bar { width: 42%; border-radius: 4px 4px 0 0; min-height: 4px; }
-.bar.in { background: var(--c-primary); }
-.bar.out { background: var(--c-warn); }
-.bar-group.projected .bar { opacity: .45; }
-.bar-label { font-size: 0.72rem; color: var(--c-text-soft); }
-.leg { display: inline-flex; align-items: center; gap: 5px; }
-.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-.sw.in { background: var(--c-primary); } .sw.out { background: var(--c-warn); }
-.insight-title { display: flex; align-items: center; gap: 7px; }
-.insights li { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--c-border); font-size: 0.88rem; }
-.insights li:last-child { border-bottom: none; }
+.forecast-page {
+  display: grid;
+  gap: 16px;
+}
+
+.forecast-hero {
+  display: grid;
+  gap: 16px;
+  border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
+  border-radius: 16px;
+  padding: 18px;
+  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+}
+
+.forecast-pill,
+.forecast-stats,
+.chart-head,
+.legend,
+.legend span,
+.insight-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.forecast-pill {
+  width: fit-content;
+  color: var(--c-primary);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.forecast-hero h2 {
+  margin-top: 10px;
+  font-size: 1.45rem;
+}
+
+.forecast-hero p,
+.forecast-stats span,
+.chart-head p,
+.insight-card p,
+.bar-group small {
+  margin: 0;
+  color: var(--c-text-soft);
+}
+
+.forecast-hero p {
+  margin-top: 6px;
+  max-width: 62ch;
+}
+
+.forecast-stats {
+  align-items: stretch;
+}
+
+.forecast-stats div {
+  flex: 1;
+  min-height: 86px;
+  border-radius: 14px;
+  padding: 14px;
+  background: rgb(255 255 255 / 0.72);
+}
+
+.forecast-stats span,
+.bar-group small,
+.chart-head p {
+  font-size: 0.84rem;
+}
+
+.forecast-stats strong {
+  display: block;
+  margin-top: 12px;
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-card {
+  display: grid;
+  gap: 18px;
+}
+
+.chart-head {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.chart-head h3,
+.insight-card h3 {
+  font-size: 1.02rem;
+}
+
+.chart-head p {
+  max-width: 78ch;
+  margin-top: 4px;
+}
+
+.legend {
+  flex-wrap: wrap;
+  color: var(--c-text-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.sw {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.sw.inflow,
+.bar.inflow {
+  background: var(--c-primary);
+}
+
+.sw.outflow,
+.bar.outflow {
+  background: var(--c-warn);
+}
+
+.chart {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-height: 230px;
+}
+
+.bar-group {
+  flex: 1;
+  min-width: 42px;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 6px;
+  text-align: center;
+}
+
+.bar-group.projected .bar {
+  opacity: 0.46;
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  min-height: 190px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.bar {
+  width: min(42%, 24px);
+  min-height: 6px;
+  border-radius: 5px 5px 0 0;
+}
+
+.bar-group strong {
+  color: var(--c-text-soft);
+  font-size: 0.78rem;
+}
+
+.insight-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.insight-card {
+  align-items: flex-start;
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.insight-card.warn .icon-circle {
+  background: var(--c-warn-soft);
+  color: var(--c-warn);
+}
+
+.insight-card.info .icon-circle {
+  background: var(--c-info-soft);
+  color: var(--c-info);
+}
+
+.insight-card.success .icon-circle {
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+
+.insight-card p {
+  margin-top: 5px;
+  font-size: 0.9rem;
+}
+
+@media (min-width: 760px) {
+  .forecast-hero {
+    grid-template-columns: 1fr 300px;
+    align-items: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .chart-head,
+  .forecast-stats {
+    flex-wrap: wrap;
+  }
+
+  .chart {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+}
 </style>
