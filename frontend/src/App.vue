@@ -9,11 +9,15 @@ const showLayout = computed(() => auth.isAuthenticated)
 
 <template>
   <AppLayout v-if="showLayout">
-    <router-view v-slot="{ Component }">
-      <transition name="fade" mode="out-in">
-        <component :is="Component" />
+    <router-view v-slot="{ Component, route }">
+      <transition name="route-shift" mode="out-in">
+        <component :is="Component" :key="route.fullPath" />
       </transition>
     </router-view>
   </AppLayout>
-  <router-view v-else />
+  <router-view v-else v-slot="{ Component, route }">
+    <transition name="route-shift" mode="out-in">
+      <component :is="Component" :key="route.fullPath" />
+    </transition>
+  </router-view>
 </template>
