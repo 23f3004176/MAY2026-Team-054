@@ -256,7 +256,7 @@ onMounted(() => {
 
 .chip {
   flex: none;
-  min-height: 36px;
+  min-height: 44px;
   border: 1px solid var(--c-border);
   border-radius: 999px;
   padding: 7px 12px;

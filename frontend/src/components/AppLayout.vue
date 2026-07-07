@@ -204,7 +204,7 @@ function logout() { auth.logout(); router.push({ name: 'login' }) }
   border-bottom: 1px solid var(--c-border);
 }
 .topbar-title { font-weight: 700; font-size: 1.05rem; flex: 1; }
-.icon-btn { background: transparent; border: none; min-width: 40px; min-height: 40px; padding: 8px; border-radius: 10px; position: relative; color: var(--c-text); display: inline-flex; align-items: center; justify-content: center; }
+.icon-btn { background: transparent; border: none; min-width: 44px; min-height: 44px; padding: 8px; border-radius: 10px; position: relative; color: var(--c-text); display: inline-flex; align-items: center; justify-content: center; }
 .icon-btn:hover { background: var(--c-bg); }
 .dot { position: absolute; top: 0; right: 0; background: var(--c-danger); color: #fff; font-size: 0.62rem; font-weight: 700; min-width: 16px; height: 16px; border-radius: 999px; display: grid; place-items: center; padding: 0 4px; }
 

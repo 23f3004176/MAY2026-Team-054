@@ -317,7 +317,7 @@ h1 {
   max-width: 760px;
   font-size: 2.6rem;
   line-height: 1.02;
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
 }
 
 .hero-copy p {
