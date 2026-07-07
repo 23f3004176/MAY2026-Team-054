@@ -273,7 +273,7 @@ onMounted(() => {
 
 .step {
   min-width: 50px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 8px;
   border: 1px solid var(--c-border);
   border-radius: 10px;

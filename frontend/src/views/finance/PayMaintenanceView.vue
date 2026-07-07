@@ -243,7 +243,7 @@ onMounted(() => {
   max-width: 720px;
   margin-top: 12px;
   font-size: 1.65rem;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 .payment-hero p {

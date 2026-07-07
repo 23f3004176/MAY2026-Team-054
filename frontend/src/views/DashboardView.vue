@@ -216,7 +216,7 @@ onMounted(() => {
           <IconSymbol :name="profile.icon" :size="16" />
           {{ roleConfig.label }}
         </span>
-        <h2>{{ roleConfig.headline }}</h2>
+        <h1>{{ roleConfig.headline }}</h1>
         <p>{{ roleConfig.copy }}</p>
         <div class="hero-actions">
           <button class="btn btn-primary" type="button" @click="go(roleConfig.primary.to)">
@@ -622,11 +622,11 @@ onMounted(() => {
   font-weight: 800;
 }
 
-.dashboard-hero h2 {
+.dashboard-hero h1 {
   max-width: 760px;
   margin-top: 12px;
   font-size: 1.65rem;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 .dashboard-hero p {
@@ -1029,7 +1029,7 @@ onMounted(() => {
     padding: 22px;
   }
 
-  .dashboard-hero h2 {
+  .dashboard-hero h1 {
     font-size: 2rem;
   }
 
