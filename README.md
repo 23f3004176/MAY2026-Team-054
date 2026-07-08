@@ -68,34 +68,26 @@ This is intentional for Milestone review:
 | Operations | Staff attendance, utility meters, maintenance work progress |
 | AI | Chatbot, receipt scanner, cash forecast, reports, MoM summary, smart routing demo |
 
+## Release Evidence
+
+- Final release notes: [docs/release-notes.md](docs/release-notes.md)
+- Screenshot index: [docs/screenshots/README.md](docs/screenshots/README.md)
+- Responsive/accessibility QA: [docs/responsive-accessibility-checklist.md](docs/responsive-accessibility-checklist.md)
+
 ## Branches In Use
 
 Existing useful branches:
 
 - `main`: integration branch.
-- `docs/readme`: richer project README context.
-- `feat/frontend-vue`: Vue 3 frontend baseline with broad milestone coverage.
-- `prototype/lovable-react`: React/TanStack prototype for design reference.
-- `milestone-2-deliverables`: diagrams, Gantt, Kanban, screenshots, and report assets.
-
-Planned build branches:
-
-- `docs/context-plan`
-- `frontend/vue-baseline`
-- `ui/design-system`
-- `ui/icons-navigation`
-- `ui/login-shell`
-- `ui/role-dashboards`
-- `ui/finance`
-- `ui/security`
-- `ui/complaints`
-- `ui/community`
-- `ui/operations`
-- `ui/ai-flows`
-- `ui/motion-polish`
-- `qa/responsive-a11y`
-- `docs/screenshots-report`
-- `release/milestone-2`
+- `prototype/lovable-react`: React/TanStack prototype for design reference only.
+- `security-visitor-workflows`: visitor, pre-approval, and courier workflows.
+- `complaint-management`: complaint creation, routing, and status management.
+- `community-hub`: announcements, documents, polls, and voting.
+- `operations-management`: staff, utility, and work-progress flows.
+- `ai-demo-flows`: assistant, receipt, forecast, reports, and MoM simulation.
+- `motion-polish`: route, modal, status, and reduced-motion polish.
+- `responsive-accessibility-qa`: responsive and accessibility fixes plus QA proof.
+- `release-screenshots-report`: screenshot inventory and release notes.
 
 ## Build History Policy
 
@@ -116,8 +108,7 @@ Commit style examples:
 
 ## Local Development
 
-The frontend will live under `frontend/` once the Vue baseline is brought into
-`main`.
+The frontend lives under `frontend/`.
 
 Expected commands:
 
