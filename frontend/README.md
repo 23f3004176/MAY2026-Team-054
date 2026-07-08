@@ -2,7 +2,7 @@
 
 AI-Powered Residential Society Management Platform · **Team-054 (CosTan)**
 
-A mobile-first, responsive Vue 3 single-page application implementing the user stories from the Milestone 1 deliverable. It is frontend-only — all data is served from an in-memory mock store (Pinia), so the app is fully interactive without a backend.
+A mobile-first, responsive Vue 3 single-page application implementing the Habitia V1 user journeys. It is frontend-only: all data is served from an in-memory mock store (Pinia), so the app is fully interactive without a backend.
 
 ## Tech stack
 - **Vue 3** (`<script setup>` SFCs)
@@ -45,6 +45,11 @@ Navigation and dashboards adapt per role (`src/config/roles.js`).
 | 6 — AI-Powered Features | 6.1 Chatbot · 6.2 Receipt scanner · 6.3 Forecast · 6.4 Auto-categorize · 6.5 Reports · 6.6 MoM · 6.7 Smart routing · 6.8 Fraud flag | `ai/ChatbotView`, `ai/ReceiptScannerView`, `ai/ForecastView`, `ai/ReportsView` (+ flagging in Expenses, routing in Complaints) |
 
 > AI features are **simulated** on the frontend (canned responses, mock OCR/forecast) to demonstrate UX. Wiring them to a real model/backend is future work.
+
+## Release evidence
+- Root release notes: `../docs/release-notes.md`
+- Screenshot index: `../docs/screenshots/README.md`
+- Responsive/accessibility QA: `../docs/responsive-accessibility-checklist.md`
 
 ## Structure
 ```
