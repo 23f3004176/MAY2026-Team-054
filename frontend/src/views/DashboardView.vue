@@ -8,6 +8,11 @@ import { ROLES } from '@/config/roles'
 import { inr, inrShort } from '@/utils/format'
 import StatCard from '@/components/StatCard.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
+import BlurText from '@/components/motion/BlurText.vue'
+import GlareHover from '@/components/motion/GlareHover.vue'
+import ScrollFloat from '@/components/motion/ScrollFloat.vue'
+import ShinyText from '@/components/motion/ShinyText.vue'
+import SplitText from '@/components/motion/SplitText.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -214,10 +219,35 @@ onMounted(() => {
       <div class="hero-copy">
         <span class="role-pill">
           <IconSymbol :name="profile.icon" :size="16" />
-          {{ roleConfig.label }}
+          <ShinyText
+            :text="roleConfig.label"
+            color="var(--c-primary)"
+            shine-color="#0ea5a4"
+            :speed="3.6"
+            :delay="0.2"
+            pause-on-hover
+          />
         </span>
-        <h1>{{ roleConfig.headline }}</h1>
-        <p>{{ roleConfig.copy }}</p>
+        <SplitText
+          :key="roleConfig.headline"
+          tag="h1"
+          class="dashboard-title"
+          :text="roleConfig.headline"
+          :delay="42"
+          :duration="0.46"
+          ease="power3.out"
+          split-type="words"
+          root-margin="0px"
+        />
+        <BlurText
+          :key="roleConfig.copy"
+          as="p"
+          class="dashboard-copy"
+          :text="roleConfig.copy"
+          :delay="34"
+          :step-duration="0.28"
+          direction="bottom"
+        />
         <div class="hero-actions">
           <button class="btn btn-primary" type="button" @click="go(roleConfig.primary.to)">
             <IconSymbol :name="roleConfig.primary.icon" :size="17" />
@@ -263,18 +293,37 @@ onMounted(() => {
     <section class="quick-actions" aria-labelledby="quick-actions-title" data-reveal>
       <div class="section-head">
         <div>
-          <h3 id="quick-actions-title">Quick actions</h3>
+          <ScrollFloat
+            id="quick-actions-title"
+            as="h3"
+            class="quick-actions-title"
+            text="Quick actions"
+            :animation-duration="0.7"
+            :stagger="0.018"
+            scroll-start="top 96%"
+            scroll-end="bottom 76%"
+          />
           <p>Most likely next steps for this role.</p>
         </div>
         <span>{{ quickActions.length }} shortcuts</span>
       </div>
 
       <div class="action-grid">
-        <button
+        <GlareHover
           v-for="action in quickActions"
           :key="action.label"
+          as="button"
           type="button"
           class="action-card"
+          width="100%"
+          height="auto"
+          background="#ffffff"
+          border-radius="14px"
+          border-color="var(--c-border)"
+          glare-color="#ffffff"
+          :glare-opacity="0.64"
+          :glare-size="310"
+          :transition-duration="720"
           @click="go(action.to)"
         >
           <span class="action-icon"><IconSymbol :name="action.icon" :size="21" /></span>
@@ -283,7 +332,7 @@ onMounted(() => {
             <small>{{ action.caption }}</small>
           </span>
           <IconSymbol name="chevron" :size="17" />
-        </button>
+        </GlareHover>
       </div>
     </section>
 
@@ -622,14 +671,15 @@ onMounted(() => {
   font-weight: 800;
 }
 
-.dashboard-hero h1 {
+.dashboard-title {
+  display: block;
   max-width: 760px;
   margin-top: 12px;
   font-size: 1.65rem;
   letter-spacing: 0;
 }
 
-.dashboard-hero p {
+.dashboard-copy {
   max-width: 720px;
   margin: 8px 0 0;
   color: var(--c-text-soft);
@@ -714,6 +764,10 @@ onMounted(() => {
 .section-head h3,
 .panel-title h3 {
   font-size: 1rem;
+}
+
+.quick-actions-title {
+  letter-spacing: 0;
 }
 
 .section-head p {
@@ -1029,7 +1083,7 @@ onMounted(() => {
     padding: 22px;
   }
 
-  .dashboard-hero h1 {
+  .dashboard-title {
     font-size: 2rem;
   }
 
