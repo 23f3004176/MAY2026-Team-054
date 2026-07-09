@@ -27,10 +27,13 @@ let completed = false
 const segments = computed(() => {
   if (!props.text) return []
   if (props.splitType.includes('words') && !props.splitType.includes('chars')) {
-    return props.text.match(/\S+\s*/g) || []
+    return props.text.split(' ')
   }
   return props.text.split('')
 })
+
+const shouldAddWordSpace = computed(() =>
+  props.splitType.includes('words') && !props.splitType.includes('chars'))
 
 function killMotion() {
   observer?.disconnect()
@@ -113,7 +116,7 @@ onBeforeUnmount(killMotion)
       class="split-text__segment"
       aria-hidden="true"
     >
-      {{ segment === ' ' ? '\u00A0' : segment }}
+      {{ segment === ' ' ? '\u00A0' : segment }}<template v-if="shouldAddWordSpace && index < segments.length - 1">&nbsp;</template>
     </span>
   </component>
 </template>

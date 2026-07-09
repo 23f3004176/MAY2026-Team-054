@@ -23,7 +23,7 @@ let completionTimer
 const segments = computed(() => {
   if (!props.text) return []
   if (props.animateBy === 'letters') return props.text.split('')
-  return props.text.match(/\S+\s*/g) || []
+  return props.text.split(' ')
 })
 
 const yOffset = computed(() => (props.direction === 'bottom' ? '18px' : '-18px'))
@@ -83,7 +83,7 @@ onBeforeUnmount(() => {
       }"
       aria-hidden="true"
     >
-      {{ segment }}
+      {{ segment === ' ' ? '\u00A0' : segment }}<template v-if="animateBy === 'words' && index < segments.length - 1">&nbsp;</template>
     </span>
   </component>
 </template>
