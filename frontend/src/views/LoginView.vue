@@ -5,6 +5,10 @@ import { gsap } from 'gsap'
 import { useAuthStore } from '@/stores/auth'
 import { ROLES, ROLE_META } from '@/config/roles'
 import IconSymbol from '@/components/IconSymbol.vue'
+import BlurText from '@/components/motion/BlurText.vue'
+import GlareHover from '@/components/motion/GlareHover.vue'
+import ShinyText from '@/components/motion/ShinyText.vue'
+import SplitText from '@/components/motion/SplitText.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -117,13 +121,35 @@ onMounted(() => {
       <div class="hero-copy" data-enter>
         <span class="demo-pill">
           <IconSymbol name="spark" :size="15" />
-          Milestone demo mode
+          <ShinyText
+            text="Milestone demo mode"
+            color="oklch(0.93 0.055 78)"
+            shine-color="#ffffff"
+            :speed="3.1"
+            :delay="0.4"
+            :spread="115"
+            pause-on-hover
+          />
         </span>
-        <h1 id="login-title">Society workspaces, opened by role.</h1>
-        <p>
-          Choose a reviewer role and enter the exact Habitia workspace for payments,
-          gate access, complaints, community updates, operations, and AI reports.
-        </p>
+        <SplitText
+          id="login-title"
+          tag="h1"
+          class="login-title"
+          text="Society workspaces, opened by role."
+          :delay="28"
+          :duration="0.68"
+          ease="power3.out"
+          split-type="chars"
+          root-margin="0px"
+        />
+        <BlurText
+          as="p"
+          class="hero-subcopy"
+          text="Choose a reviewer role and enter the exact Habitia workspace for payments, gate access, complaints, community updates, operations, and AI reports."
+          :delay="48"
+          :step-duration="0.34"
+          direction="bottom"
+        />
       </div>
 
       <div class="ops-board" data-enter aria-label="Live demo coverage snapshot">
@@ -155,7 +181,16 @@ onMounted(() => {
 
     <section class="login-panel" aria-labelledby="role-title" aria-describedby="role-help">
       <div class="panel-head">
-        <span class="panel-chip">No password required</span>
+        <span class="panel-chip">
+          <ShinyText
+            text="No password required"
+            color="var(--c-primary)"
+            shine-color="#0ea5a4"
+            :speed="3.4"
+            :delay="0.2"
+            pause-on-hover
+          />
+        </span>
         <h2 id="role-title">Choose your workspace</h2>
         <p id="role-help">
           Demo mode lets reviewers enter any role instantly. Select a role card to
@@ -192,11 +227,21 @@ onMounted(() => {
         @keydown.home.prevent="focusRoleFromKeyboard($event, 0)"
         @keydown.end.prevent="focusRoleFromKeyboard($event, roles.length - 1)"
       >
-        <button
+        <GlareHover
           v-for="r in roles"
           :key="r"
+          as="button"
           type="button"
           class="role"
+          width="100%"
+          height="auto"
+          background="#ffffff"
+          border-radius="14px"
+          border-color="var(--c-border)"
+          glare-color="#ffffff"
+          :glare-opacity="0.72"
+          :glare-size="320"
+          :transition-duration="760"
           :class="{ active: activeRole === r }"
           :data-role="r"
           :aria-describedby="`role-desc-${r}`"
@@ -211,7 +256,7 @@ onMounted(() => {
           </span>
           <span class="role-action">{{ roleStories[r].action }}</span>
           <IconSymbol class="role-chevron" name="chevron" :size="18" />
-        </button>
+        </GlareHover>
       </div>
 
       <div class="role-snapshot" aria-label="Selected role demo data">
@@ -313,14 +358,15 @@ onMounted(() => {
   background: rgba(255,255,255,0.1);
 }
 
-h1 {
+.login-title {
+  display: block;
   max-width: 760px;
   font-size: 2.6rem;
   line-height: 1.02;
   letter-spacing: 0;
 }
 
-.hero-copy p {
+.hero-subcopy {
   max-width: 620px;
   margin: 0;
   color: rgba(255,255,255,0.84);
@@ -614,7 +660,7 @@ h1 {
     padding: 20px;
   }
 
-  h1 {
+  .login-title {
     font-size: 2rem;
   }
 
@@ -648,7 +694,7 @@ h1 {
     padding: 40px;
   }
 
-  h1 {
+  .login-title {
     font-size: 4.2rem;
   }
 
