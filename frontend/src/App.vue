@@ -2,9 +2,11 @@
 import { useAuthStore } from '@/stores/auth'
 import AppLayout from '@/components/AppLayout.vue'
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 
 const auth = useAuthStore()
-const showLayout = computed(() => auth.isAuthenticated)
+const route = useRoute()
+const showLayout = computed(() => auth.isAuthenticated && !route.meta.public)
 </script>
 
 <template>
