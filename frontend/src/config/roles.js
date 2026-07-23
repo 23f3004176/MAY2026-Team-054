@@ -17,7 +17,7 @@ export const ROLE_META = {
 
 // Navigation items. `roles` = which roles can see the item.
 export const NAV_ITEMS = [
-  { key: 'dashboard', to: '/', label: 'Home', icon: 'home', roles: 'all', primary: true },
+  { key: 'dashboard', to: '/dashboard', label: 'Home', icon: 'home', roles: 'all', primary: true },
 
   // Epic 1 — Financial Management
   { key: 'finance', to: '/finance', label: 'Finances', icon: 'finance', roles: [ROLES.SECRETARY, ROLES.TREASURER, ROLES.COMMITTEE], primary: true, group: 'Finance' },

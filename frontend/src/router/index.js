@@ -2,8 +2,9 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const routes = [
+  { path: '/', name: 'landing', component: () => import('@/views/LandingView.vue'), meta: { public: true } },
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
-  { path: '/', name: 'dashboard', component: () => import('@/views/DashboardView.vue') },
+  { path: '/dashboard', name: 'dashboard', component: () => import('@/views/DashboardView.vue') },
 
   // Epic 1 — Finance
   { path: '/finance', name: 'finance', component: () => import('@/views/finance/FinanceDashboard.vue') },
