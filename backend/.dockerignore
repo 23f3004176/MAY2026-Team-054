@@ -1,0 +1,16 @@
+venv/
+venv_check/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+instance/*.db
+instance/uploads/
+.git/
+.env
+scripts/__pycache__/
+*.egg-info/
+.vscode/
+.idea/
+.DS_Store

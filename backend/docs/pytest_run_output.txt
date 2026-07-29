@@ -1,0 +1,279 @@
+Run: 2026-07-29 01:30 UTC
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.1, pluggy-1.6.0 -- /home/claude/habitia-backend/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/claude/habitia-backend
+configfile: pytest.ini
+testpaths: tests
+plugins: cov-7.1.0
+collecting ... collected 199 items
+
+tests/test_ai.py::test_chat_without_api_key_returns_503 PASSED           [  0%]
+tests/test_ai.py::test_chat_missing_message_returns_400 PASSED           [  1%]
+tests/test_ai.py::test_chat_with_configured_key_returns_reply PASSED     [  1%]
+tests/test_ai.py::test_chat_surfaces_rate_limit_as_503 PASSED            [  2%]
+tests/test_ai.py::test_chat_handles_malformed_provider_response_as_503 PASSED [  2%]
+tests/test_ai.py::test_treasurer_cannot_use_chat_wrong_endpoint_role_not_restricted PASSED [  3%]
+tests/test_ai.py::test_receipt_scan_strips_markdown_fences_and_parses_json PASSED [  3%]
+tests/test_ai.py::test_receipt_scan_normalizes_unknown_category_to_null PASSED [  4%]
+tests/test_ai.py::test_receipt_scan_rejects_disallowed_mime_type PASSED  [  4%]
+tests/test_ai.py::test_receipt_scan_requires_file PASSED                 [  5%]
+tests/test_ai.py::test_resident_cannot_use_receipt_scanner PASSED        [  5%]
+tests/test_ai.py::test_forecast_works_without_any_api_key_configured PASSED [  6%]
+tests/test_ai.py::test_forecast_respects_periods_ahead_param PASSED      [  6%]
+tests/test_ai.py::test_resident_cannot_view_forecast PASSED              [  7%]
+tests/test_ai.py::test_financial_summary_uses_real_dashboard_data PASSED [  7%]
+tests/test_ai.py::test_mom_generation_returns_structured_json PASSED     [  8%]
+tests/test_ai.py::test_mom_generation_notes_too_short_returns_400 PASSED [  8%]
+tests/test_ai.py::test_resident_cannot_generate_mom PASSED               [  9%]
+tests/test_auth.py::test_login_success_returns_token_and_role PASSED     [  9%]
+tests/test_auth.py::test_login_wrong_password_returns_401_generic_message PASSED [ 10%]
+tests/test_auth.py::test_login_unknown_email_returns_same_generic_401 PASSED [ 10%]
+tests/test_auth.py::test_login_missing_fields_returns_400_with_field_details PASSED [ 11%]
+tests/test_auth.py::test_login_malformed_email_returns_400 PASSED        [ 11%]
+tests/test_auth.py::test_me_without_token_returns_401 PASSED             [ 12%]
+tests/test_auth.py::test_me_with_valid_token_returns_own_profile PASSED  [ 12%]
+tests/test_auth.py::test_me_with_garbage_token_returns_401 PASSED        [ 13%]
+tests/test_community.py::test_secretary_can_create_announcement PASSED   [ 13%]
+tests/test_community.py::test_committee_can_create_announcement_with_committee_author_label PASSED [ 14%]
+tests/test_community.py::test_resident_cannot_create_announcement PASSED [ 14%]
+tests/test_community.py::test_create_announcement_missing_body_returns_400 PASSED [ 15%]
+tests/test_community.py::test_any_role_can_list_announcements_pinned_first PASSED [ 15%]
+tests/test_community.py::test_secretary_can_upload_pdf_document PASSED   [ 16%]
+tests/test_community.py::test_resident_cannot_upload_document PASSED     [ 16%]
+tests/test_community.py::test_upload_disallowed_extension_returns_400 PASSED [ 17%]
+tests/test_community.py::test_upload_missing_file_returns_400 PASSED     [ 17%]
+tests/test_community.py::test_upload_missing_category_returns_400 PASSED [ 18%]
+tests/test_community.py::test_any_role_can_list_and_download_documents PASSED [ 18%]
+tests/test_community.py::test_download_nonexistent_document_returns_404 PASSED [ 19%]
+tests/test_community.py::test_committee_can_create_poll PASSED           [ 19%]
+tests/test_community.py::test_resident_cannot_create_poll PASSED         [ 20%]
+tests/test_community.py::test_poll_with_duplicate_options_returns_400 PASSED [ 20%]
+tests/test_community.py::test_poll_with_only_one_option_returns_400 PASSED [ 21%]
+tests/test_community.py::test_resident_can_vote_once PASSED              [ 21%]
+tests/test_community.py::test_voting_twice_returns_409 PASSED            [ 22%]
+tests/test_community.py::test_voting_invalid_option_id_returns_400 PASSED [ 22%]
+tests/test_community.py::test_voting_on_closed_poll_returns_409 PASSED   [ 23%]
+tests/test_community.py::test_voted_flag_is_per_user_not_global PASSED   [ 23%]
+tests/test_complaints.py::test_resident_can_raise_complaint_and_it_is_auto_routed PASSED [ 24%]
+tests/test_complaints.py::test_complaint_with_no_mapped_vendor_is_left_unassigned PASSED [ 24%]
+tests/test_complaints.py::test_raise_complaint_with_unknown_category_returns_400 PASSED [ 25%]
+tests/test_complaints.py::test_raise_complaint_with_short_title_returns_400 PASSED [ 25%]
+tests/test_complaints.py::test_treasurer_cannot_raise_complaint PASSED   [ 26%]
+tests/test_complaints.py::test_resident_sees_only_their_own_complaints PASSED [ 26%]
+tests/test_complaints.py::test_secretary_sees_complaints_from_all_residents PASSED [ 27%]
+tests/test_complaints.py::test_complaints_can_be_filtered_by_status PASSED [ 27%]
+tests/test_complaints.py::test_resident_cannot_view_another_residents_complaint_by_id PASSED [ 28%]
+tests/test_complaints.py::test_secretary_can_view_any_complaint_by_id PASSED [ 28%]
+tests/test_complaints.py::test_secretary_can_update_complaint_status_with_remarks PASSED [ 29%]
+tests/test_complaints.py::test_resident_cannot_update_complaint PASSED   [ 29%]
+tests/test_complaints.py::test_update_complaint_with_invalid_status_returns_400 PASSED [ 30%]
+tests/test_complaints.py::test_update_nonexistent_complaint_returns_404 PASSED [ 30%]
+tests/test_crud_completions.py::test_treasurer_can_update_expense PASSED [ 31%]
+tests/test_crud_completions.py::test_update_expense_with_unknown_category_returns_400 PASSED [ 31%]
+tests/test_crud_completions.py::test_treasurer_can_delete_expense PASSED [ 32%]
+tests/test_crud_completions.py::test_resident_cannot_update_or_delete_expense PASSED [ 32%]
+tests/test_crud_completions.py::test_secretary_can_update_staff_details PASSED [ 33%]
+tests/test_crud_completions.py::test_secretary_can_delete_staff PASSED   [ 33%]
+tests/test_crud_completions.py::test_update_nonexistent_staff_returns_404 PASSED [ 34%]
+tests/test_crud_completions.py::test_secretary_can_delete_meter_reading PASSED [ 34%]
+tests/test_crud_completions.py::test_delete_nonexistent_meter_reading_returns_404 PASSED [ 35%]
+tests/test_crud_completions.py::test_secretary_can_edit_work_item_details PASSED [ 35%]
+tests/test_crud_completions.py::test_edit_work_item_with_unknown_vendor_returns_400 PASSED [ 36%]
+tests/test_crud_completions.py::test_secretary_can_delete_work_item PASSED [ 36%]
+tests/test_crud_completions.py::test_committee_cannot_edit_or_delete_work_items PASSED [ 37%]
+tests/test_crud_completions.py::test_secretary_can_edit_announcement PASSED [ 37%]
+tests/test_crud_completions.py::test_secretary_can_delete_announcement PASSED [ 38%]
+tests/test_crud_completions.py::test_resident_cannot_edit_or_delete_announcements PASSED [ 38%]
+tests/test_crud_completions.py::test_secretary_can_close_poll_early PASSED [ 39%]
+tests/test_crud_completions.py::test_committee_can_delete_poll PASSED    [ 39%]
+tests/test_crud_completions.py::test_deleting_poll_with_votes_cascades_cleanly PASSED [ 40%]
+tests/test_crud_completions.py::test_resident_cannot_edit_or_delete_polls PASSED [ 40%]
+tests/test_crud_completions.py::test_secretary_can_rename_and_recategorize_document PASSED [ 41%]
+tests/test_crud_completions.py::test_secretary_can_delete_document PASSED [ 41%]
+tests/test_crud_completions.py::test_resident_cannot_edit_or_delete_documents PASSED [ 42%]
+tests/test_finance.py::test_treasurer_can_create_expense PASSED          [ 42%]
+tests/test_finance.py::test_expense_defaults_to_not_ai_categorized PASSED [ 43%]
+tests/test_finance.py::test_expense_can_be_flagged_ai_categorized PASSED [ 43%]
+tests/test_finance.py::test_resident_cannot_create_expense PASSED        [ 44%]
+tests/test_finance.py::test_create_expense_with_unknown_category_returns_400 PASSED [ 44%]
+tests/test_finance.py::test_create_expense_with_negative_amount_returns_400 PASSED [ 45%]
+tests/test_finance.py::test_secretary_can_list_expenses PASSED           [ 45%]
+tests/test_finance.py::test_committee_member_can_view_dashboard PASSED   [ 46%]
+tests/test_finance.py::test_resident_cannot_view_dashboard PASSED        [ 46%]
+tests/test_finance.py::test_resident_sees_only_their_own_bills PASSED    [ 47%]
+tests/test_finance.py::test_resident_can_pay_a_pending_bill PASSED       [ 47%]
+tests/test_finance.py::test_unpaid_bill_has_null_payment_fields PASSED   [ 48%]
+tests/test_finance.py::test_paying_an_already_paid_bill_returns_409 PASSED [ 48%]
+tests/test_finance.py::test_resident_cannot_pay_another_residents_bill PASSED [ 49%]
+tests/test_finance.py::test_pay_bill_with_invalid_payment_method_returns_400 PASSED [ 49%]
+tests/test_meta.py::test_expense_categories_lookup PASSED                [ 50%]
+tests/test_meta.py::test_complaint_categories_lookup PASSED              [ 50%]
+tests/test_meta.py::test_meta_endpoints_require_authentication PASSED    [ 51%]
+tests/test_onboarding.py::test_secretary_can_view_society PASSED         [ 51%]
+tests/test_onboarding.py::test_secretary_can_update_society PASSED       [ 52%]
+tests/test_onboarding.py::test_resident_cannot_view_society PASSED       [ 52%]
+tests/test_onboarding.py::test_secretary_can_create_flat PASSED          [ 53%]
+tests/test_onboarding.py::test_duplicate_flat_number_returns_409 PASSED  [ 53%]
+tests/test_onboarding.py::test_secretary_can_list_and_update_flat PASSED [ 54%]
+tests/test_onboarding.py::test_secretary_can_delete_unassigned_flat PASSED [ 54%]
+tests/test_onboarding.py::test_cannot_delete_flat_with_resident_assigned PASSED [ 55%]
+tests/test_onboarding.py::test_resident_cannot_manage_flats PASSED       [ 55%]
+tests/test_onboarding.py::test_secretary_can_create_resident_user_with_flat PASSED [ 56%]
+tests/test_onboarding.py::test_creating_resident_without_flat_id_returns_400 PASSED [ 56%]
+tests/test_onboarding.py::test_creating_resident_on_already_assigned_flat_returns_409 PASSED [ 57%]
+tests/test_onboarding.py::test_creating_user_with_duplicate_email_returns_409 PASSED [ 57%]
+tests/test_onboarding.py::test_secretary_can_create_non_resident_user_without_flat PASSED [ 58%]
+tests/test_onboarding.py::test_secretary_can_list_users PASSED           [ 58%]
+tests/test_onboarding.py::test_secretary_can_suspend_user PASSED         [ 59%]
+tests/test_onboarding.py::test_resident_cannot_create_users PASSED       [ 59%]
+tests/test_onboarding.py::test_change_password_wrong_current_returns_400 PASSED [ 60%]
+tests/test_onboarding.py::test_change_password_success_and_new_password_works PASSED [ 60%]
+tests/test_onboarding.py::test_change_password_too_short_returns_400 PASSED [ 61%]
+tests/test_onboarding.py::test_user_can_update_own_name_and_phone PASSED [ 61%]
+tests/test_onboarding.py::test_profile_update_does_not_touch_unspecified_fields PASSED [ 62%]
+tests/test_onboarding.py::test_forgot_password_returns_generic_message_for_real_email PASSED [ 62%]
+tests/test_onboarding.py::test_forgot_password_returns_same_generic_message_for_unknown_email PASSED [ 63%]
+tests/test_onboarding.py::test_reset_password_with_valid_token_works PASSED [ 63%]
+tests/test_onboarding.py::test_reset_password_token_is_one_time_use PASSED [ 64%]
+tests/test_onboarding.py::test_reset_password_with_invalid_token_returns_400 PASSED [ 64%]
+tests/test_operations.py::test_secretary_can_add_staff_member PASSED     [ 65%]
+tests/test_operations.py::test_resident_cannot_add_staff_member PASSED   [ 65%]
+tests/test_operations.py::test_add_staff_with_invalid_shift_returns_400 PASSED [ 66%]
+tests/test_operations.py::test_secretary_can_toggle_staff_presence PASSED [ 66%]
+tests/test_operations.py::test_toggle_nonexistent_staff_returns_404 PASSED [ 67%]
+tests/test_operations.py::test_secretary_can_list_staff PASSED           [ 67%]
+tests/test_operations.py::test_secretary_can_log_meter_reading_with_derived_unit_and_consumption PASSED [ 68%]
+tests/test_operations.py::test_electricity_reading_derives_kwh_unit PASSED [ 68%]
+tests/test_operations.py::test_duplicate_reading_for_same_block_type_month_returns_409 PASSED [ 69%]
+tests/test_operations.py::test_current_reading_below_previous_returns_400 PASSED [ 69%]
+tests/test_operations.py::test_resident_cannot_view_meter_readings PASSED [ 70%]
+tests/test_operations.py::test_secretary_can_update_current_reading PASSED [ 70%]
+tests/test_operations.py::test_secretary_can_create_work_item_against_existing_vendor PASSED [ 71%]
+tests/test_operations.py::test_create_work_item_with_unknown_vendor_returns_400 PASSED [ 71%]
+tests/test_operations.py::test_committee_can_view_but_not_update_work_items PASSED [ 72%]
+tests/test_operations.py::test_resident_cannot_view_work_items PASSED    [ 72%]
+tests/test_operations.py::test_progress_reaching_100_marks_status_done PASSED [ 73%]
+tests/test_operations.py::test_progress_update_out_of_range_returns_400 PASSED [ 73%]
+tests/test_operations.py::test_update_progress_on_nonexistent_work_item_returns_404 PASSED [ 74%]
+tests/test_security.py::test_resident_can_create_visitor_pass_and_receives_otp PASSED [ 74%]
+tests/test_security.py::test_create_visitor_pass_missing_visit_date_returns_400 PASSED [ 75%]
+tests/test_security.py::test_security_can_list_visitor_passes_without_seeing_otp PASSED [ 75%]
+tests/test_security.py::test_security_verifies_correct_otp_and_pass_becomes_verified PASSED [ 76%]
+tests/test_security.py::test_security_rejects_incorrect_otp PASSED       [ 76%]
+tests/test_security.py::test_verifying_already_verified_pass_returns_409 PASSED [ 77%]
+tests/test_security.py::test_verify_otp_on_nonexistent_pass_returns_404 PASSED [ 77%]
+tests/test_security.py::test_resident_cannot_verify_otp PASSED           [ 78%]
+tests/test_security.py::test_security_can_log_courier_for_known_flat PASSED [ 78%]
+tests/test_security.py::test_log_courier_for_unknown_flat_returns_400 PASSED [ 79%]
+tests/test_security.py::test_resident_only_sees_own_couriers PASSED      [ 79%]
+tests/test_security.py::test_security_can_mark_courier_collected PASSED  [ 80%]
+tests/test_security.py::test_collecting_already_collected_courier_returns_409 PASSED [ 80%]
+tests/test_security.py::test_collect_nonexistent_courier_returns_404 PASSED [ 81%]
+tests/test_security.py::test_resident_can_create_recurring_pass_with_persistent_code PASSED [ 81%]
+tests/test_security.py::test_recurring_pass_requires_valid_until PASSED  [ 82%]
+tests/test_security.py::test_security_can_verify_recurring_pass_repeatedly PASSED [ 82%]
+tests/test_security.py::test_expired_recurring_pass_is_rejected PASSED   [ 83%]
+tests/test_security.py::test_security_can_log_walkin_visitor_already_verified PASSED [ 83%]
+tests/test_security.py::test_walkin_visitor_for_unknown_flat_returns_400 PASSED [ 84%]
+tests/test_security.py::test_resident_cannot_log_walkin_visitor PASSED   [ 84%]
+tests/test_security.py::test_security_can_mark_verified_pass_as_inside PASSED [ 85%]
+tests/test_security.py::test_marking_unverified_pass_as_inside_returns_409 PASSED [ 85%]
+tests/test_tasks_and_cache.py::test_creating_user_sends_welcome_email PASSED [ 86%]
+tests/test_tasks_and_cache.py::test_creating_routed_complaint_notifies_vendor PASSED [ 86%]
+tests/test_tasks_and_cache.py::test_creating_announcement_notifies_all_residents PASSED [ 87%]
+tests/test_tasks_and_cache.py::test_finance_dashboard_populates_cache PASSED [ 87%]
+tests/test_tasks_and_cache.py::test_creating_expense_invalidates_dashboard_cache PASSED [ 88%]
+tests/test_tasks_and_cache.py::test_paying_a_bill_invalidates_dashboard_cache PASSED [ 88%]
+tests/test_tasks_and_cache.py::test_ai_chat_rate_limit_blocks_after_threshold PASSED [ 89%]
+tests/test_tasks_and_cache.py::test_ai_chat_rate_limit_is_per_user PASSED [ 89%]
+tests/test_tasks_and_cache.py::test_generate_monthly_bills_creates_one_per_resident PASSED [ 90%]
+tests/test_tasks_and_cache.py::test_generate_monthly_bills_is_idempotent PASSED [ 90%]
+tests/test_tasks_and_cache.py::test_expire_stale_visitor_passes_marks_old_awaiting_passes PASSED [ 91%]
+tests/test_tasks_and_cache.py::test_expire_stale_visitor_passes_leaves_recent_passes_alone PASSED [ 91%]
+tests/test_vendors_and_bills.py::test_secretary_can_create_vendor PASSED [ 92%]
+tests/test_vendors_and_bills.py::test_duplicate_vendor_name_returns_409 PASSED [ 92%]
+tests/test_vendors_and_bills.py::test_secretary_can_list_and_update_vendor PASSED [ 93%]
+tests/test_vendors_and_bills.py::test_secretary_can_delete_unused_vendor PASSED [ 93%]
+tests/test_vendors_and_bills.py::test_cannot_delete_vendor_in_use PASSED [ 94%]
+tests/test_vendors_and_bills.py::test_resident_cannot_manage_vendors PASSED [ 94%]
+tests/test_vendors_and_bills.py::test_secretary_can_create_expense_category PASSED [ 95%]
+tests/test_vendors_and_bills.py::test_duplicate_expense_category_returns_409 PASSED [ 95%]
+tests/test_vendors_and_bills.py::test_secretary_can_create_complaint_category PASSED [ 96%]
+tests/test_vendors_and_bills.py::test_resident_cannot_create_categories PASSED [ 96%]
+tests/test_vendors_and_bills.py::test_treasurer_can_list_all_bills PASSED [ 97%]
+tests/test_vendors_and_bills.py::test_resident_cannot_list_all_bills PASSED [ 97%]
+tests/test_vendors_and_bills.py::test_bills_can_be_filtered_by_status PASSED [ 98%]
+tests/test_vendors_and_bills.py::test_treasurer_can_generate_this_months_bills PASSED [ 98%]
+tests/test_vendors_and_bills.py::test_generating_bills_twice_is_idempotent PASSED [ 99%]
+tests/test_vendors_and_bills.py::test_resident_cannot_generate_bills PASSED [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.3-final-0 ________________
+
+Name                                     Stmts   Miss  Cover   Missing
+----------------------------------------------------------------------
+app/__init__.py                             45      3    93%   31, 64-65
+app/bootstrap.py                            35     35     0%   27-75
+app/celery_app.py                           12      0   100%
+app/config.py                               54      2    96%   99-100
+app/extensions.py                            6      0   100%
+app/models/__init__.py                       8      0   100%
+app/models/base.py                          20      0   100%
+app/models/community.py                     66      0   100%
+app/models/complaints.py                    53      0   100%
+app/models/finance.py                       57      0   100%
+app/models/operations.py                    45      0   100%
+app/models/security.py                      51      0   100%
+app/models/society.py                       21      1    95%   33
+app/models/user.py                          40      3    92%   75-77
+app/redis_client.py                         12      2    83%   26-28
+app/routes/__init__.py                       0      0   100%
+app/routes/ai.py                            45      0   100%
+app/routes/auth.py                          47      0   100%
+app/routes/community.py                     91      0   100%
+app/routes/complaints.py                    41      0   100%
+app/routes/finance.py                       65      0   100%
+app/routes/meta.py                          40      1    98%   57
+app/routes/onboarding.py                    61      0   100%
+app/routes/operations.py                    90      0   100%
+app/routes/security.py                      68      2    97%   68-69
+app/routes/vendors.py                       30      0   100%
+app/schemas/__init__.py                      0      0   100%
+app/schemas/ai.py                            7      0   100%
+app/schemas/auth.py                          4      0   100%
+app/schemas/community.py                    28      0   100%
+app/schemas/complaints.py                    9      0   100%
+app/schemas/finance.py                      17      0   100%
+app/schemas/onboarding.py                   40      0   100%
+app/schemas/operations.py                   29      0   100%
+app/schemas/security.py                     28      0   100%
+app/schemas/vendors.py                      18      0   100%
+app/seed.py                                 65      9    86%   42-50
+app/services/__init__.py                     0      0   100%
+app/services/ai_client.py                   46      8    83%   56-57, 64, 66, 72-73, 80, 118
+app/services/ai_service.py                  92      7    92%   47, 59, 81-82, 98, 145, 147
+app/services/auth_service.py                48      2    96%   28, 88
+app/services/cache_service.py               23      7    70%   19-21, 29-30, 38-39
+app/services/community_service.py          130      8    94%   49, 58, 104-105, 153-154, 179, 189
+app/services/complaint_service.py           40      1    98%   58
+app/services/email_service.py               20     10    50%   25, 36-45
+app/services/finance_service.py             75      6    92%   45, 52, 59, 72, 85, 139
+app/services/onboarding_service.py          97     10    90%   37-39, 81, 83, 87, 95, 111, 117, 162
+app/services/operations_service.py          97      6    94%   53, 96, 99, 123, 156, 174
+app/services/rate_limit_service.py          13      3    77%   26-28
+app/services/routing_service.py             15      1    93%   45
+app/services/scheduled_task_service.py      31      0   100%
+app/services/security_service.py           108      5    95%   41, 117, 137, 156, 172
+app/services/vendor_service.py              32      2    94%   36, 49
+app/tasks/__init__.py                        0      0   100%
+app/tasks/email_tasks.py                    18      0   100%
+app/tasks/scheduled_tasks.py                 8      2    75%   13, 18
+app/utils/__init__.py                        0      0   100%
+app/utils/context.py                         7      1    86%   11
+app/utils/decorators.py                     28      0   100%
+app/utils/errors.py                         59      8    86%   35, 37, 101-102, 106-111, 115-116
+app/utils/responses.py                      15      0   100%
+----------------------------------------------------------------------
+TOTAL                                     2350    145    94%
+======================= 199 passed in 215.97s (0:03:35) ========================
