@@ -1,0 +1,760 @@
+openapi: 3.0.3
+info:
+  title: Habitia API
+  description: >
+    AI-Powered Residential Society Management Platform — Team 054 (CosTan).
+    Milestone 3 / Sprint 1 scope: Epic 1 (Financial Management), Epic 2
+    (Security & Visitor Management), Epic 3 (Complaint & Work Management),
+    plus Auth (the RBAC foundation every story's role restriction depends
+    on) and a rule-based prototype of Story 6.7 (Smart Complaint Routing).
+    Epics 4 (Community Engagement), 5 (Staff & Operations) and the
+    remainder of Epic 6 (AI-Powered Features) are planned for Sprint 2 —
+    see docs/user_feedback_and_next_sprint.md.
+
+    Every endpoint below carries an `x-user-story` field mapping it back to
+    the SMART user stories submitted in Milestone 1.
+  version: "1.0.0-sprint1"
+  contact:
+    name: Team CosTan (Team-054)
+servers:
+  - url: http://localhost:5000
+    description: Local development
+
+tags:
+  - name: Auth
+    description: Login and session identity (access-control foundation)
+  - name: Finance
+    description: Epic 1 — Financial Management
+  - name: Security
+    description: Epic 2 — Security & Visitor Management
+  - name: Complaints
+    description: Epic 3 — Complaint & Work Management
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/v1/health:
+    get:
+      summary: Liveness check
+      description: Unauthenticated. Used by CI and by the frontend to confirm the API is reachable.
+      security: []
+      tags: [Auth]
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string, example: ok }
+                      service: { type: string, example: habitia-backend }
+
+  /api/v1/auth/login:
+    post:
+      summary: Log in and obtain a JWT
+      description: >
+        Foundation for role-based access control (Design of Components #1,
+        Milestone 2). Not itself a numbered user story, but every
+        role-restricted endpoint below depends on the JWT this issues.
+      x-user-story: "Infra — RBAC foundation"
+      security: []
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: resident@habitia.test }
+                password: { type: string, format: password, example: "Habitia@123" }
+      responses:
+        "200":
+          description: Authenticated successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          access_token: { type: string }
+                          user: { $ref: "#/components/schemas/UserPublic" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+
+  /api/v1/auth/me:
+    get:
+      summary: Get the authenticated user's own profile
+      x-user-story: "Infra — RBAC foundation"
+      tags: [Auth]
+      responses:
+        "200":
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/UserPublic" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+
+  /api/v1/expenses:
+    post:
+      summary: Record a society expense
+      description: "Story 1.1 — As a Treasurer, I want to record society expenses, so that the society's accounts stay accurate and auditable."
+      x-user-story: "1.1"
+      tags: [Finance]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExpenseCreateRequest" }
+      responses:
+        "201":
+          description: Expense recorded
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/Expense" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+    get:
+      summary: List expenses (supports pagination and category filter)
+      description: Supporting read endpoint backing Story 1.2's dashboard drill-down.
+      x-user-story: "1.2 (supporting)"
+      tags: [Finance]
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: per_page
+          schema: { type: integer, default: 20 }
+        - in: query
+          name: category_id
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Paginated list of expenses
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/Expense" }
+                      meta: { $ref: "#/components/schemas/PaginationMeta" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+
+  /api/v1/finance/dashboard:
+    get:
+      summary: View aggregated financial dashboard
+      description: "Story 1.2 — As a Society Secretary, I want a financial dashboard, so that I can see the society's overall financial health at a glance."
+      x-user-story: "1.2"
+      tags: [Finance]
+      responses:
+        "200":
+          description: Aggregated financial figures
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/FinanceDashboard" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+
+  /api/v1/bills/my:
+    get:
+      summary: List the authenticated resident's own maintenance bills
+      description: Supporting read endpoint backing Story 1.3 (resident needs to see dues before paying).
+      x-user-story: "1.3 (supporting)"
+      tags: [Finance]
+      responses:
+        "200":
+          description: The resident's bills
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/MaintenanceBill" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+
+  /api/v1/bills/{bill_id}/pay:
+    post:
+      summary: Pay a maintenance bill online
+      description: "Story 1.3 — As a Resident, I want to pay my maintenance bill online, so that I don't have to queue at the society office."
+      x-user-story: "1.3"
+      tags: [Finance]
+      parameters:
+        - in: path
+          name: bill_id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaymentCreateRequest" }
+      responses:
+        "201":
+          description: Payment recorded, bill marked paid
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/Payment" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "409": { $ref: "#/components/responses/ConflictError" }
+
+  /api/v1/visitor-passes:
+    post:
+      summary: Pre-approve a visitor (generates an OTP-backed pass)
+      description: "Story 2.2 — As a Resident, I want to pre-approve expected visitors, so that their entry at the gate is quick and secure."
+      x-user-story: "2.2"
+      tags: [Security]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VisitorPassCreateRequest" }
+      responses:
+        "201":
+          description: >
+            Pass created. The response includes `otp_code` ONLY on creation,
+            for the resident to share with their guest out-of-band — no
+            other endpoint ever returns it (see VisitorPassPublic).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/VisitorPassCreated" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+    get:
+      summary: List visitor passes (resident sees own; security sees all)
+      description: Supporting read endpoint backing Story 2.1 (guard needs the pending-pass queue).
+      x-user-story: "2.1 (supporting)"
+      tags: [Security]
+      responses:
+        "200":
+          description: List of visitor passes, never including otp_code
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/VisitorPassPublic" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+
+  /api/v1/visitor-passes/{pass_id}/verify-otp:
+    post:
+      summary: Verify a visitor's OTP at the gate
+      description: "Story 2.1 — As a Security Guard, I want to verify a visitor's identity via OTP, so that only approved visitors enter the premises."
+      x-user-story: "2.1"
+      tags: [Security]
+      parameters:
+        - in: path
+          name: pass_id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [otp_code]
+              properties:
+                otp_code: { type: string, example: "4821" }
+      responses:
+        "200":
+          description: OTP verified, pass status becomes 'verified'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/VisitorPassPublic" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "409": { $ref: "#/components/responses/ConflictError" }
+
+  /api/v1/couriers:
+    post:
+      summary: Log an incoming courier for a flat
+      description: "Story 2.3 — As a Security Guard, I want to log incoming couriers against a flat, so that residents are notified and deliveries are traceable."
+      x-user-story: "2.3"
+      tags: [Security]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CourierCreateRequest" }
+      responses:
+        "201":
+          description: Courier logged
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/Courier" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+    get:
+      summary: List couriers (resident sees own; security sees all)
+      description: Supporting read endpoint for Story 2.3 (residents tracking their deliveries).
+      x-user-story: "2.3 (supporting)"
+      tags: [Security]
+      responses:
+        "200":
+          description: List of couriers
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/Courier" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+
+  /api/v1/couriers/{courier_id}/collect:
+    patch:
+      summary: Mark a courier as collected
+      description: Supporting action completing Story 2.3's workflow.
+      x-user-story: "2.3 (supporting)"
+      tags: [Security]
+      parameters:
+        - in: path
+          name: courier_id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Courier marked collected
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/Courier" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "409": { $ref: "#/components/responses/ConflictError" }
+
+  /api/v1/complaints:
+    post:
+      summary: Raise a complaint
+      description: >
+        Story 3.1 — As a Resident, I want to raise a complaint under a
+        category, so that maintenance issues get tracked and resolved.
+        Also triggers the Story 6.7 rule-based routing prototype, which
+        auto-assigns a vendor where one is known for the category.
+      x-user-story: "3.1, 6.7 (prototype)"
+      tags: [Complaints]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ComplaintCreateRequest" }
+      responses:
+        "201":
+          description: Complaint raised (and possibly auto-routed)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/Complaint" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+    get:
+      summary: List complaints (resident sees own; secretary/committee see all)
+      description: "Story 3.3 — As a Resident, I want to track the status of complaints I've raised, so that I know when to expect resolution."
+      x-user-story: "3.3"
+      tags: [Complaints]
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [open, in-progress, resolved] }
+      responses:
+        "200":
+          description: List of complaints
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/Complaint" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+
+  /api/v1/complaints/{complaint_id}:
+    get:
+      summary: Get a single complaint's detail
+      description: Supporting detail view backing Story 3.3.
+      x-user-story: "3.3 (supporting)"
+      tags: [Complaints]
+      parameters:
+        - in: path
+          name: complaint_id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Complaint detail
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/Complaint" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+    patch:
+      summary: Update a complaint's status with remarks
+      description: "Story 3.2 — As a Society Secretary, I want to update a complaint's status with remarks, so that residents are kept informed of progress toward resolution."
+      x-user-story: "3.2"
+      tags: [Complaints]
+      parameters:
+        - in: path
+          name: complaint_id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ComplaintUpdateRequest" }
+      responses:
+        "200":
+          description: Complaint updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/Complaint" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AuthenticationError" }
+        "403": { $ref: "#/components/responses/AuthorizationError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        Obtain via POST /api/v1/auth/login. The token embeds a `role` claim
+        (secretary | treasurer | security | resident | committee) which
+        every role-restricted endpoint checks server-side.
+
+  responses:
+    ValidationError:
+      description: Request failed schema validation
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiErrorResponse" }
+          example:
+            success: false
+            error:
+              code: VALIDATION_ERROR
+              message: Request validation failed.
+              details: { amount: ["Must be greater than or equal to 0.01."] }
+    AuthenticationError:
+      description: Missing, invalid, or expired credentials
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiErrorResponse" }
+          example:
+            success: false
+            error: { code: AUTHENTICATION_ERROR, message: "Invalid email or password." }
+    AuthorizationError:
+      description: Authenticated, but the role lacks permission for this action
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiErrorResponse" }
+          example:
+            success: false
+            error:
+              code: AUTHORIZATION_ERROR
+              message: "This action requires one of roles ['treasurer'], but the authenticated user has role 'resident'."
+    NotFoundError:
+      description: The resource does not exist (or does not belong to the requester)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiErrorResponse" }
+          example:
+            success: false
+            error: { code: NOT_FOUND, message: "No maintenance bill with id 55." }
+    ConflictError:
+      description: The request conflicts with the resource's current state
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiErrorResponse" }
+          example:
+            success: false
+            error: { code: CONFLICT, message: "This maintenance bill has already been paid." }
+
+  schemas:
+    SuccessEnvelope:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data: {}
+
+    ApiErrorResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object, nullable: true }
+
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        total_pages: { type: integer }
+
+    UserPublic:
+      type: object
+      properties:
+        user_id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        role: { type: string, enum: [secretary, treasurer, security, resident, committee] }
+        status: { type: string, enum: [active, suspended] }
+
+    ExpenseCreateRequest:
+      type: object
+      required: [category_id, amount, description, expense_date]
+      properties:
+        category_id: { type: integer, example: 1 }
+        amount: { type: number, format: decimal, minimum: 0.01, example: 2500.75 }
+        description: { type: string, example: "Diwali decoration and event lighting" }
+        vendor: { type: string, nullable: true, example: "EventCo" }
+        expense_date: { type: string, format: date, example: "2026-07-20" }
+
+    Expense:
+      type: object
+      properties:
+        expense_id: { type: integer }
+        category_id: { type: integer }
+        category_name: { type: string }
+        recorded_by: { type: integer }
+        recorded_by_name: { type: string }
+        amount: { type: number }
+        description: { type: string }
+        vendor: { type: string, nullable: true }
+        expense_date: { type: string, format: date }
+        created_at: { type: string, format: date-time }
+
+    FinanceDashboard:
+      type: object
+      properties:
+        total_expenses: { type: number }
+        total_collected: { type: number }
+        total_expected: { type: number }
+        pending_bill_count: { type: integer }
+        expense_by_category:
+          type: array
+          items:
+            type: object
+            properties:
+              category: { type: string }
+              amount: { type: number }
+
+    MaintenanceBill:
+      type: object
+      properties:
+        bill_id: { type: integer }
+        resident_id: { type: integer }
+        bill_month: { type: string, example: "2026-06" }
+        amount: { type: number }
+        due_date: { type: string, format: date }
+        status: { type: string, enum: [pending, paid, overdue] }
+        generated_at: { type: string, format: date-time }
+
+    PaymentCreateRequest:
+      type: object
+      required: [payment_method, transaction_ref]
+      properties:
+        payment_method: { type: string, enum: [upi, card, netbanking, cash] }
+        transaction_ref: { type: string, example: "UPI-DEMO-000123" }
+
+    Payment:
+      type: object
+      properties:
+        payment_id: { type: integer }
+        bill_id: { type: integer }
+        amount_paid: { type: number }
+        payment_method: { type: string }
+        transaction_ref: { type: string }
+        payment_date: { type: string, format: date-time }
+
+    VisitorPassCreateRequest:
+      type: object
+      required: [visitor_name, purpose, visit_date]
+      properties:
+        visitor_name: { type: string, example: "Suresh (Plumber)" }
+        visitor_phone: { type: string, nullable: true, example: "9900011122" }
+        id_proof: { type: string, nullable: true, example: "Aadhaar-XXXX1234" }
+        purpose: { type: string, example: "Scheduled plumbing repair" }
+        visit_date: { type: string, format: date-time, example: "2026-07-25T10:00:00" }
+
+    VisitorPassPublic:
+      type: object
+      description: Never includes otp_code.
+      properties:
+        pass_id: { type: integer }
+        resident_id: { type: integer }
+        visitor_id: { type: integer }
+        visitor_name: { type: string }
+        flat_number: { type: string }
+        visit_date: { type: string, format: date-time }
+        purpose: { type: string }
+        status: { type: string, enum: [awaiting, verified, inside, expired] }
+        created_at: { type: string, format: date-time }
+
+    VisitorPassCreated:
+      allOf:
+        - $ref: "#/components/schemas/VisitorPassPublic"
+        - type: object
+          properties:
+            otp_code:
+              type: string
+              example: "4821"
+              description: Returned ONLY in the creation response — share with the visitor out-of-band.
+
+    CourierCreateRequest:
+      type: object
+      required: [flat_number, courier_partner]
+      properties:
+        flat_number: { type: string, example: "B-1204" }
+        courier_partner: { type: string, example: "Amazon" }
+        tracking_number: { type: string, nullable: true, example: "TRK-999" }
+
+    Courier:
+      type: object
+      properties:
+        courier_id: { type: integer }
+        resident_id: { type: integer }
+        flat_number: { type: string }
+        courier_partner: { type: string }
+        tracking_number: { type: string, nullable: true }
+        received_at: { type: string, format: date-time }
+        status: { type: string, enum: [at-gate, collected] }
+
+    ComplaintCreateRequest:
+      type: object
+      required: [category_id, title]
+      properties:
+        category_id: { type: integer, example: 1 }
+        title: { type: string, minLength: 5, maxLength: 160, example: "Kitchen tap leaking continuously" }
+        description: { type: string, nullable: true }
+        priority: { type: string, enum: [low, medium, high], default: medium }
+
+    ComplaintUpdateRequest:
+      type: object
+      required: [status, remarks]
+      properties:
+        status: { type: string, enum: [open, in-progress, resolved] }
+        remarks: { type: string, minLength: 3, maxLength: 1000 }
+
+    Complaint:
+      type: object
+      properties:
+        complaint_id: { type: integer }
+        resident_id: { type: integer }
+        flat_number: { type: string }
+        category_id: { type: integer }
+        category_name: { type: string }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        priority: { type: string, enum: [low, medium, high] }
+        status: { type: string, enum: [open, in-progress, resolved] }
+        assigned_vendor: { type: string, nullable: true }
+        ai_routed: { type: boolean }
+        latest_remarks: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
