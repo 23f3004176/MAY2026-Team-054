@@ -8,6 +8,7 @@ const accounts = {
   security: 'security@habitia.test',
   committee: 'committee@habitia.test',
 }
+const apiBaseUrl = process.env.VITE_API_BASE_URL || 'http://127.0.0.1:5001/api/v1'
 
 async function login(page, role) {
   await page.goto('/login')
@@ -23,6 +24,30 @@ async function logout(page) {
   await expect(page).toHaveURL(/\/login/)
 }
 
+async function loginForApi(request, role) {
+  const response = await request.post(`${apiBaseUrl}/auth/login`, {
+    data: { email: accounts[role], password },
+  })
+  expect(response.ok()).toBeTruthy()
+  const body = await response.json()
+  return body.data.access_token
+}
+
+async function createOpenPoll(request) {
+  const token = await loginForApi(request, 'secretary')
+  const question = `E2E parking poll ${Date.now()}`
+  const response = await request.post(`${apiBaseUrl}/polls`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: {
+      question,
+      closes_on: '2026-12-31',
+      options: ['Approve weekend trial', 'Keep current rules'],
+    },
+  })
+  expect(response.ok()).toBeTruthy()
+  return question
+}
+
 test('all seeded roles can sign in', async ({ page }) => {
   for (const role of Object.keys(accounts)) {
     await login(page, role)
@@ -31,7 +56,9 @@ test('all seeded roles can sign in', async ({ page }) => {
   }
 })
 
-test('resident payment, complaint, visitor, poll, and AI fallback smoke', async ({ page }) => {
+test('resident payment, complaint, visitor, poll, and AI fallback smoke', async ({ page, request }) => {
+  const pollQuestion = await createOpenPoll(request)
+
   await login(page, 'resident')
 
   await page.goto('/pay')
@@ -58,11 +85,10 @@ test('resident payment, complaint, visitor, poll, and AI fallback smoke', async 
   await expect(page.getByRole('status').filter({ hasText: /backend entry pass/i })).toBeVisible()
 
   await page.goto('/polls')
-  const voteOption = page.locator('.poll-option:not([disabled])').first()
-  if (await voteOption.isVisible().catch(() => false)) {
-    await voteOption.click()
-    await expect(page.getByText(/Your vote was recorded|You voted/i)).toBeVisible()
-  }
+  const pollCard = page.locator('.poll-card').filter({ hasText: pollQuestion })
+  await expect(pollCard).toBeVisible()
+  await pollCard.locator('.poll-option:not([disabled])').first().click()
+  await expect(pollCard.getByText(/You voted/i)).toBeVisible()
 
   await page.goto('/ai/chatbot')
   await page.getByLabel('Ask Habi').fill('What are my pending dues?')
