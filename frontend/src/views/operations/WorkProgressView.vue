@@ -21,12 +21,13 @@ const avgProgress = computed(() => {
   return Math.round(data.workItems.reduce((sum, item) => sum + item.progress, 0) / data.workItems.length)
 })
 
-function updateProgress(item, progress) {
-  data.updateWorkProgress(item.id, progress)
+async function updateProgress(item, progress) {
+  await data.updateWorkProgress(item.id, progress)
   notice.value = `${item.title} moved to ${progress}% complete.`
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await data.loadOperations().catch(() => {})
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -67,6 +68,11 @@ onMounted(() => {
     <div v-if="notice" class="notice-strip" role="status" data-reveal>
       <IconSymbol name="success" :size="18" />
       {{ notice }}
+    </div>
+
+    <div v-if="data.errors.operations" class="notice-strip error" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.operations }}
     </div>
 
     <section class="work-list" data-reveal>
@@ -208,6 +214,11 @@ onMounted(() => {
   color: var(--c-success);
   font-size: 0.86rem;
   font-weight: 700;
+}
+
+.notice-strip.error {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
 }
 
 .work-list {

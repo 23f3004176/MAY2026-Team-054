@@ -41,6 +41,7 @@ export const NAV_ITEMS = [
   { key: 'staff', to: '/staff', label: 'Staff', icon: 'staff', roles: [ROLES.SECRETARY], group: 'Operations' },
   { key: 'utility', to: '/utility', label: 'Utility Meters', icon: 'utility', roles: [ROLES.SECRETARY], group: 'Operations' },
   { key: 'work', to: '/work', label: 'Work Tracking', icon: 'work', roles: [ROLES.SECRETARY, ROLES.COMMITTEE], group: 'Operations' },
+  { key: 'society-setup', to: '/society-setup', label: 'Society Setup', icon: 'building', roles: [ROLES.SECRETARY], group: 'Operations' },
 
   // Epic 6 — AI-Powered Features
   { key: 'chatbot', to: '/ai/chatbot', label: 'AI Assistant', icon: 'assistant', roles: 'all', primary: true, group: 'AI' },

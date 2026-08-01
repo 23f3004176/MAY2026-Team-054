@@ -13,6 +13,7 @@ const form = ref({ name: '', role: 'Housekeeping', shift: 'Morning', phone: '' }
 const touched = ref({ name: false, phone: false })
 const success = ref('')
 const attendanceNotice = ref('')
+const busy = ref(false)
 
 const presentCount = computed(() => data.staff.filter((staff) => staff.present).length)
 const absentCount = computed(() => data.staff.length - presentCount.value)
@@ -37,27 +38,33 @@ function openAdd() {
   showAdd.value = true
 }
 
-function togglePresent(staff) {
-  data.toggleStaffPresent(staff.id)
+async function togglePresent(staff) {
+  await data.toggleStaffPresent(staff.id)
   attendanceNotice.value = `${staff.name} marked ${staff.present ? 'present' : 'absent'}.`
 }
 
-function add() {
+async function add() {
   touched.value = { name: true, phone: true }
   if (hasErrors.value) return
 
-  data.addStaff({
-    name: form.value.name.trim(),
-    role: form.value.role,
-    shift: form.value.shift,
-    phone: form.value.phone.trim(),
-  })
-  success.value = `${form.value.name.trim()} was added to the roster.`
-  form.value = { name: '', role: 'Housekeeping', shift: 'Morning', phone: '' }
-  touched.value = { name: false, phone: false }
+  busy.value = true
+  try {
+    await data.addStaff({
+      name: form.value.name.trim(),
+      role: form.value.role,
+      shift: form.value.shift,
+      phone: form.value.phone.trim(),
+    })
+    success.value = `${form.value.name.trim()} was added to the roster.`
+    form.value = { name: '', role: 'Housekeeping', shift: 'Morning', phone: '' }
+    touched.value = { name: false, phone: false }
+  } finally {
+    busy.value = false
+  }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await data.loadOperations().catch(() => {})
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -105,6 +112,11 @@ onMounted(() => {
     <div v-if="attendanceNotice" class="notice-strip" role="status" data-reveal>
       <IconSymbol name="success" :size="18" />
       {{ attendanceNotice }}
+    </div>
+
+    <div v-if="data.errors.operations" class="notice-strip error" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.operations }}
     </div>
 
     <section class="card card-pad-0" data-reveal>
@@ -189,8 +201,8 @@ onMounted(() => {
       </label>
       <p id="staff-phone-error" v-if="formErrors.phone" class="field-error">{{ formErrors.phone }}</p>
 
-      <button class="btn btn-primary btn-block" type="button" @click="add">
-        Add to roster
+      <button class="btn btn-primary btn-block" type="button" :disabled="busy" @click="add">
+        {{ busy ? 'Adding...' : 'Add to roster' }}
       </button>
     </AppModal>
   </div>
@@ -218,6 +230,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.notice-strip.error {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
 }
 
 .staff-pill {

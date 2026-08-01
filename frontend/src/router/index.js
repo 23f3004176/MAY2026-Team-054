@@ -28,6 +28,7 @@ const routes = [
   { path: '/staff', name: 'staff', component: () => import('@/views/operations/StaffView.vue') },
   { path: '/utility', name: 'utility', component: () => import('@/views/operations/UtilityView.vue') },
   { path: '/work', name: 'work', component: () => import('@/views/operations/WorkProgressView.vue') },
+  { path: '/society-setup', name: 'society-setup', component: () => import('@/views/operations/SocietySetupView.vue') },
 
   // Epic 6 — AI
   { path: '/ai/chatbot', name: 'chatbot', component: () => import('@/views/ai/ChatbotView.vue') },
