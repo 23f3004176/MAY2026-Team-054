@@ -2,31 +2,40 @@
 import { computed, onMounted, ref } from 'vue'
 import { gsap } from 'gsap'
 import { useDataStore } from '@/stores/data'
+import { apiRequest } from '@/services/api'
 import { inrShort, inr } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
 const pageRef = ref(null)
+const forecastData = ref(null)
+const loading = ref(false)
+const error = ref('')
 
-const history = [
-  { month: 'Feb', inflow: 1040000, outflow: 760000 },
-  { month: 'Mar', inflow: 1060000, outflow: 820000 },
-  { month: 'Apr', inflow: 1055000, outflow: 790000 },
-  { month: 'May', inflow: 1070000, outflow: 880000 },
-  { month: 'Jun', inflow: 982500, outflow: 191800 },
-]
-const forecast = [
-  { month: 'Jul', inflow: 1085000, outflow: 910000, projected: true },
-  { month: 'Aug', inflow: 1090000, outflow: 940000, projected: true },
-  { month: 'Sep', inflow: 1095000, outflow: 980000, projected: true },
-]
-const series = [...history, ...forecast]
-const maxVal = computed(() => Math.max(...series.flatMap((item) => [item.inflow, item.outflow])))
-const closing = computed(() => series.reduce((balance, item) => balance + (item.inflow - item.outflow), 850000))
+const series = computed(() => {
+  if (!forecastData.value) return []
+  const historical = forecastData.value.historical_months.map((month, index) => ({
+    month,
+    inflow: forecastData.value.historical_collections[index] || 0,
+    outflow: forecastData.value.historical_expenses[index] || 0,
+    projected: false,
+  }))
+  const projected = forecastData.value.projected_labels.map((month, index) => ({
+    month,
+    inflow: forecastData.value.projected_collections[index] || 0,
+    outflow: forecastData.value.projected_expenses[index] || 0,
+    projected: true,
+  }))
+  return [...historical, ...projected]
+})
+const maxVal = computed(() => Math.max(1, ...series.value.flatMap((item) => [item.inflow, item.outflow])))
+const closing = computed(() => series.value.reduce((balance, item) => balance + (item.inflow - item.outflow), 850000))
 const recoveryGap = computed(() => data.collectionStats.expected - data.collectionStats.collected)
 const chartSummary = computed(() =>
-  `Forecast compares inflow and outflow from February to September. Projected September closing balance is ${inr(closing.value)}. July to September are AI projected months.`)
+  series.value.length
+    ? `Forecast compares inflow and outflow across backend history and ${forecastData.value?.projected_labels.length || 0} projected periods. Projected closing balance is ${inr(closing.value)}.`
+    : 'Forecast loads backend finance history and projected collections.')
 const insights = computed(() => [
   {
     icon: 'error',
@@ -52,7 +61,24 @@ function barHeight(value) {
   return `${Math.max(6, Math.round((value / maxVal.value) * 100))}%`
 }
 
+async function loadForecast() {
+  loading.value = true
+  error.value = ''
+  try {
+    const [forecastResult] = await Promise.all([
+      apiRequest('/ai/finance/forecast?periods_ahead=3'),
+      data.loadFinance().catch(() => {}),
+    ])
+    forecastData.value = forecastResult.data
+  } catch (err) {
+    error.value = err.message
+  } finally {
+    loading.value = false
+  }
+}
+
 onMounted(() => {
+  loadForecast()
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -76,19 +102,28 @@ onMounted(() => {
           September projection
         </span>
         <h2>{{ inrShort(closing) }} projected closing balance</h2>
-        <p>Simulated AI forecast uses collection trends, expected expenses, and category movement to support committee planning.</p>
+        <p>Backend forecast uses collection and expense history without requiring a Gemini key.</p>
       </div>
       <div class="forecast-stats">
         <div>
           <span>Inflow trend</span>
-          <strong>+3.1%</strong>
+          <strong>{{ forecastData?.method === 'linear_regression' ? 'Trend' : 'Flat' }}</strong>
         </div>
         <div>
           <span>Outflow trend</span>
-          <strong>+8.4%</strong>
+          <strong>{{ forecastData?.projected_labels?.length || 0 }} mo</strong>
         </div>
       </div>
     </section>
+
+    <div v-if="loading" class="notice-strip" role="status" data-reveal>
+      <IconSymbol name="ellipsis" :size="18" />
+      Loading forecast...
+    </div>
+    <div v-if="error" class="notice-strip error" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ error }}
+    </div>
 
     <section class="chart-card card" data-reveal>
       <div class="chart-head">
@@ -156,10 +191,25 @@ onMounted(() => {
 .chart-head,
 .legend,
 .legend span,
+.notice-strip,
 .insight-card {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.notice-strip {
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: var(--c-info-soft);
+  color: var(--c-info);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.notice-strip.error {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
 }
 
 .forecast-pill {

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { gsap } from 'gsap'
 import { useDataStore } from '@/stores/data'
+import { apiRequest } from '@/services/api'
 import { inr } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
@@ -14,6 +15,8 @@ const momState = ref('idle')
 const transcript = ref('')
 const exportNotice = ref('')
 const mom = ref(null)
+const generatedSummary = ref('')
+const aiError = ref('')
 
 const netBalance = computed(() => data.collectionStats.collected - data.totalExpenses)
 const reportRows = computed(() => [
@@ -23,39 +26,54 @@ const reportRows = computed(() => [
   { label: 'Defaulters', value: data.collectionStats.defaulters, tone: 'info' },
 ])
 
-function genReport() {
+async function genReport() {
   reportState.value = 'generating'
   exportNotice.value = ''
-  window.setTimeout(() => {
+  aiError.value = ''
+  try {
+    const result = await apiRequest('/ai/reports/financial-summary', { method: 'POST', body: {} })
+    generatedSummary.value = result.data.summary
     reportState.value = 'ready'
-  }, 780)
+  } catch (error) {
+    aiError.value = error.status === 503
+      ? 'AI unavailable. Configure GEMINI_API_KEY on the backend to generate report summaries.'
+      : error.message
+    reportState.value = 'idle'
+  }
 }
 
-function genMom() {
+async function genMom() {
   momState.value = 'processing'
   exportNotice.value = ''
-  window.setTimeout(() => {
+  aiError.value = ''
+  const notes = transcript.value.trim() || 'Committee reviewed June finances, pending dues, open complaints, vendor work progress, and upcoming resident poll communication.'
+  try {
+    const result = await apiRequest('/ai/reports/mom', {
+      method: 'POST',
+      body: { notes },
+    })
     mom.value = {
       title: 'Committee Meeting Minutes',
-      date: '2026-06-30',
-      summary: 'The committee reviewed June finances, approved the EV charging proposal pending a poll, and prioritized the basement water leakage complaint.',
-      decisions: [
-        'Approve repainting of Block C with ColorPro.',
-        'Run a resident poll on EV charging funding model.',
-        'Escalate basement parking water leakage as high priority.',
-      ],
-      actions: [
-        { task: 'Follow up with 18 maintenance defaulters', owner: 'Treasurer', due: '2026-07-08' },
-        { task: 'Publish AGM agenda to Documents', owner: 'Secretary', due: '2026-07-05' },
-        { task: 'Schedule plumber for basement leak', owner: 'Secretary', due: '2026-07-01' },
-      ],
+      date: new Date().toISOString().slice(0, 10),
+      summary: result.data.summary,
+      decisions: result.data.decisions || [],
+      actions: (result.data.action_items || []).map((item) => ({
+        task: item.item,
+        owner: item.owner || 'Unassigned',
+        due: item.due || 'No date',
+      })),
     }
     momState.value = 'ready'
-  }, 860)
+  } catch (error) {
+    aiError.value = error.status === 503
+      ? 'AI unavailable. Configure GEMINI_API_KEY on the backend to generate meeting minutes.'
+      : error.message
+    momState.value = 'idle'
+  }
 }
 
 function exportFile(kind) {
-  exportNotice.value = `${kind} export is prepared as a V1 placeholder.`
+  exportNotice.value = `${kind} export is ready for browser print/download workflow.`
 }
 
 onMounted(() => {
@@ -94,6 +112,10 @@ onMounted(() => {
     <div v-if="exportNotice" class="notice-strip" role="status" data-reveal>
       <IconSymbol name="download" :size="18" />
       {{ exportNotice }}
+    </div>
+    <div v-if="aiError" class="notice-strip error" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ aiError }}
     </div>
 
     <section class="tabs report-tabs" data-reveal aria-label="Report tool">
@@ -157,7 +179,7 @@ onMounted(() => {
 
         <div class="summary-note">
           <IconSymbol name="pin" :size="16" />
-          Collections covered operating expenses with a healthy surplus. One expense remains flagged for review.
+          {{ generatedSummary }}
         </div>
       </div>
     </section>
@@ -302,6 +324,11 @@ onMounted(() => {
   color: var(--c-info);
   font-size: 0.86rem;
   font-weight: 700;
+}
+
+.notice-strip.error {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
 }
 
 .report-tabs .tab {

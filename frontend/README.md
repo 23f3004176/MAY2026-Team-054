@@ -2,27 +2,52 @@
 
 AI-Powered Residential Society Management Platform · **Team-054 (CosTan)**
 
-A mobile-first, responsive Vue 3 single-page application implementing the Habitia V1 user journeys. It is frontend-only: all data is served from an in-memory mock store (Pinia), so the app is fully interactive without a backend.
+A mobile-first, responsive Vue 3 single-page application implementing the Habitia user journeys against the Flask JWT backend. Pinia still owns view state and field mapping, but the primary path is backend-backed auth, finance, security, complaints, community, operations, onboarding, and AI.
 
 ## Tech stack
 - **Vue 3** (`<script setup>` SFCs)
 - **Vue Router 4** — role-guarded routes, lazy-loaded views
-- **Pinia** — auth + mock data stores
+- **Pinia** — auth/session state + backend-backed view adapters
 - **Vite 6** — dev server & build
 - **@lucide/vue** — consistent product icons
 - **GSAP** — restrained motion for role entry and later stateful flows
 - Plain CSS with design tokens (no UI framework) — mobile-first, then PC.
 
 ## Run it
+
+Start the backend first:
+
+```bash
+cd ../backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+PORT=5001 flask --app run seed
+PORT=5001 python run.py
+```
+
+Then start the frontend:
+
 ```bash
 cd frontend
-npm install
+npm ci
+cp .env.example .env  # VITE_API_BASE_URL defaults to http://127.0.0.1:5001/api/v1
 npm run dev      # http://localhost:5173
 npm run build    # production build → dist/
 npm run preview  # preview the build
+npm run test:e2e # Playwright smoke tests on port 5174; requires backend + seeded DB
 ```
 
-No login password — pick any of the 5 roles on the sign-in screen to explore that role's view.
+Seeded reviewers can click a demo card to fill the login form, then submit real backend credentials. All seeded accounts use password `Habitia@123`:
+
+| Email | Role |
+|---|---|
+| `resident@habitia.test` | Resident |
+| `secretary@habitia.test` | Society Secretary |
+| `treasurer@habitia.test` | Cashier/Treasurer |
+| `security@habitia.test` | Security Guard |
+| `committee@habitia.test` | Committee Member |
 
 ## Responsive design
 - **Mobile first**: bottom tab-bar for primary actions + a slide-out drawer for the full menu.
@@ -44,7 +69,23 @@ Navigation and dashboards adapt per role (`src/config/roles.js`).
 | 5 — Society Operations | 5.1 Staff · 5.2 Utility meters · 5.3 Work tracking | `operations/StaffView`, `operations/UtilityView`, `operations/WorkProgressView` |
 | 6 — AI-Powered Features | 6.1 Chatbot · 6.2 Receipt scanner · 6.3 Forecast · 6.4 Auto-categorize · 6.5 Reports · 6.6 MoM · 6.7 Smart routing · 6.8 Fraud flag | `ai/ChatbotView`, `ai/ReceiptScannerView`, `ai/ForecastView`, `ai/ReportsView` (+ flagging in Expenses, routing in Complaints) |
 
-> AI features are **simulated** on the frontend (canned responses, mock OCR/forecast) to demonstrate UX. Wiring them to a real model/backend is future work.
+AI features call backend endpoints:
+
+- Forecast uses `/ai/finance/forecast` and works without a Gemini key.
+- Chat, receipt scan, financial summary, and MoM call Gemini through the backend when `GEMINI_API_KEY` is configured.
+- Without `GEMINI_API_KEY`, those model-backed views show a clean `AI unavailable` state instead of fake success.
+
+## PR train
+
+The frontend/backend integration was split into stacked PRs against `main`:
+
+1. `integration/01-auth-api-foundation`
+2. `integration/02-finance-billing-dashboard`
+3. `integration/03-security-complaints`
+4. `integration/04-community-operations-admin`
+5. `integration/05-ai-e2e-hardening`
+
+Merge strictly in order. After each merge, rebase the next branch on `origin/main`, push `--force-with-lease`, and confirm the PR diff only contains that branch's feature work.
 
 ## Release evidence
 - Root release notes: `../docs/release-notes.md`
@@ -55,9 +96,10 @@ Navigation and dashboards adapt per role (`src/config/roles.js`).
 ```
 src/
   config/roles.js       role + navigation definitions
-  stores/auth.js        session / role
-  stores/data.js        mock data + actions (all epics)
+  stores/auth.js        JWT session + backend profile
+  stores/data.js        backend adapters + view-facing mappings
   components/           AppLayout, IconSymbol, StatCard, PageHeader, AppModal
   views/                LoginView, DashboardView, finance/, security/,
                         complaints/, community/, operations/, ai/
+tests/e2e/              Playwright smoke coverage across desktop and mobile
 ```
