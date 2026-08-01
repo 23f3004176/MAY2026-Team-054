@@ -13,7 +13,7 @@ const auth = useAuthStore()
 const pageRef = ref(null)
 
 const isResident = computed(() => auth.role === ROLES.RESIDENT)
-const canManage = computed(() => [ROLES.SECRETARY, ROLES.COMMITTEE].includes(auth.role))
+const canManage = computed(() => auth.role === ROLES.SECRETARY)
 const showRaise = ref(false)
 const manageTarget = ref(null)
 const filter = ref('all')
@@ -66,25 +66,29 @@ function statusIndex(status) {
 }
 
 function openRaise() {
-  form.value = { title: '', category: 'Plumbing', priority: 'medium' }
+  form.value = { title: '', category: data.complaintCategories[0] || 'Plumbing', priority: 'medium' }
   touched.value = { title: false }
   success.value = ''
   showRaise.value = true
 }
 
-function raise() {
+async function raise() {
   touched.value = { title: true }
   if (hasErrors.value) return
 
-  data.addComplaint({
-    title: form.value.title.trim(),
-    category: form.value.category,
-    priority: form.value.priority,
-    flat: auth.profile.flat,
-  })
-  success.value = 'Complaint submitted and routed for review.'
-  form.value = { title: '', category: 'Plumbing', priority: 'medium' }
-  touched.value = { title: false }
+  try {
+    await data.addComplaint({
+      title: form.value.title.trim(),
+      category: form.value.category,
+      priority: form.value.priority,
+      flat: auth.profile.flat,
+    })
+    success.value = 'Complaint submitted and routed by the backend.'
+    form.value = { title: '', category: data.complaintCategories[0] || 'Plumbing', priority: 'medium' }
+    touched.value = { title: false }
+  } catch (error) {
+    data.setError('complaints', error)
+  }
 }
 
 function openManage(complaint) {
@@ -93,16 +97,22 @@ function openManage(complaint) {
   manageSuccess.value = ''
 }
 
-function saveManage() {
-  data.updateComplaint(manageTarget.value.id, {
-    status: edit.value.status,
-    remarks: edit.value.remarks.trim(),
-    assignee: edit.value.assignee.trim(),
-  })
-  manageSuccess.value = `${manageTarget.value.title} was updated for the resident.`
+async function saveManage() {
+  try {
+    await data.updateComplaint(manageTarget.value.id, {
+      status: edit.value.status,
+      remarks: edit.value.remarks.trim(),
+      assignee: edit.value.assignee.trim(),
+    })
+    manageSuccess.value = `${manageTarget.value.title} was updated for the resident.`
+  } catch (error) {
+    data.setError('complaints', error)
+  }
 }
 
 onMounted(() => {
+  data.loadComplaints().catch(() => {})
+
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -128,6 +138,11 @@ onMounted(() => {
         </button>
       </template>
     </PageHeader>
+
+    <div v-if="data.errors.complaints" class="notice-strip" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.complaints }}
+    </div>
 
     <section class="complaint-hero" data-reveal>
       <div>
@@ -215,7 +230,7 @@ onMounted(() => {
         <div v-if="complaint.aiRouted" class="ai-routing">
           <IconSymbol name="assistant" :size="16" />
           <span>
-            AI routed this {{ complaint.category.toLowerCase() }} issue to
+            AI routed this {{ (complaint.category || 'reported').toLowerCase() }} issue to
             <strong>{{ complaint.assignee || vendorByCategory[complaint.category] }}</strong>
             for faster triage.
           </span>
@@ -309,7 +324,7 @@ onMounted(() => {
 
       <label class="field" for="complaint-assignee">
         <span>Assign to vendor or staff</span>
-        <input id="complaint-assignee" class="input" v-model="edit.assignee" placeholder="Vendor or staff owner" />
+        <input id="complaint-assignee" class="input" v-model="edit.assignee" placeholder="Shown from backend routing" disabled />
       </label>
 
       <label class="field" for="complaint-remarks">

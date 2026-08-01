@@ -50,23 +50,23 @@ function openVerify(visitor) {
   verifySuccess.value = false
 }
 
-function doVerify() {
+async function doVerify() {
   otpError.value = ''
   if (!otpInput.value.trim()) {
     otpError.value = 'Enter the 4-digit OTP before verifying.'
     return
   }
 
-  if (data.verifyVisitor(verifyTarget.value.id, otpInput.value.trim())) {
+  if (await data.verifyVisitor(verifyTarget.value.id, otpInput.value.trim())) {
     verifySuccess.value = true
   } else {
-    otpError.value = 'Incorrect OTP. Ask the visitor for the code shared with the resident.'
+    otpError.value = data.errors.security || 'Incorrect OTP. Ask the visitor for the code shared with the resident.'
   }
 }
 
-function allowInside(id = verifyTarget.value?.id) {
+async function allowInside(id = verifyTarget.value?.id) {
   if (!id) return
-  data.visitorInside(id)
+  await data.visitorInside(id).catch(() => {})
   verifyTarget.value = null
 }
 
@@ -77,21 +77,27 @@ function openLogVisitor() {
   showAdd.value = true
 }
 
-function addVisitor() {
+async function addVisitor() {
   touched.value = { name: true, flat: true }
   if (hasFormErrors.value) return
 
-  data.addVisitor({
-    name: form.value.name.trim(),
-    flat: form.value.flat.trim().toUpperCase(),
-    purpose: form.value.purpose,
-  })
-  logSuccess.value = `${form.value.name.trim()} was logged and the resident notification is queued.`
-  form.value = { name: '', flat: '', purpose: 'Delivery' }
-  touched.value = { name: false, flat: false }
+  try {
+    await data.addVisitor({
+      name: form.value.name.trim(),
+      flat: form.value.flat.trim().toUpperCase(),
+      purpose: form.value.purpose,
+    })
+    logSuccess.value = `${form.value.name.trim()} was logged in the backend.`
+    form.value = { name: '', flat: '', purpose: 'Delivery' }
+    touched.value = { name: false, flat: false }
+  } catch (error) {
+    data.setError('security', error)
+  }
 }
 
 onMounted(() => {
+  data.loadSecurity().catch(() => {})
+
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -114,6 +120,11 @@ onMounted(() => {
         </button>
       </template>
     </PageHeader>
+
+    <div v-if="data.errors.security" class="notice-strip" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.security }}
+    </div>
 
     <section class="gate-panel" data-reveal>
       <div>
@@ -225,7 +236,6 @@ onMounted(() => {
         <p id="visitor-otp-error" v-if="otpError" class="field-error" role="alert">{{ otpError }}</p>
         <p id="visitor-otp-help" class="helper">Ask for the resident-approved code before allowing entry.</p>
         <button class="btn btn-primary btn-block" type="button" @click="doVerify">Verify OTP</button>
-        <p class="demo-code">Reference code for review: {{ verifyTarget.otp }}</p>
       </template>
     </AppModal>
 
