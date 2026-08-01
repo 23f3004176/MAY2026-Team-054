@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { gsap } from 'gsap'
 import { useAuthStore } from '@/stores/auth'
 import { ROLES, ROLE_META } from '@/config/roles'
@@ -11,11 +11,23 @@ import ShinyText from '@/components/motion/ShinyText.vue'
 import SplitText from '@/components/motion/SplitText.vue'
 
 const router = useRouter()
+const route = useRoute()
 const auth = useAuthStore()
 const roles = Object.values(ROLES)
 const heroRef = ref(null)
 const rolesRef = ref(null)
 const activeRole = ref(ROLES.RESIDENT)
+const form = ref({ email: 'resident@habitia.test', password: 'Habitia@123' })
+const touched = ref({ email: false, password: false })
+const loginError = ref('')
+
+const demoCredentials = {
+  [ROLES.RESIDENT]: { email: 'resident@habitia.test', password: 'Habitia@123' },
+  [ROLES.SECRETARY]: { email: 'secretary@habitia.test', password: 'Habitia@123' },
+  [ROLES.TREASURER]: { email: 'treasurer@habitia.test', password: 'Habitia@123' },
+  [ROLES.SECURITY]: { email: 'security@habitia.test', password: 'Habitia@123' },
+  [ROLES.COMMITTEE]: { email: 'committee@habitia.test', password: 'Habitia@123' },
+}
 
 const roleStories = {
   [ROLES.RESIDENT]: {
@@ -64,10 +76,31 @@ const trustSignals = [
 
 const activeMeta = computed(() => ROLE_META[activeRole.value])
 const activeStory = computed(() => roleStories[activeRole.value])
+const formErrors = computed(() => ({
+  email: touched.value.email && !form.value.email.trim() ? 'Email is required.' : '',
+  password: touched.value.password && !form.value.password ? 'Password is required.' : '',
+}))
+const hasErrors = computed(() => Object.values(formErrors.value).some(Boolean))
 
 function pick(role) {
-  auth.login(role)
-  router.push({ name: 'dashboard' })
+  activeRole.value = role
+  const credential = demoCredentials[role]
+  form.value = { ...credential }
+  touched.value = { email: false, password: false }
+  loginError.value = ''
+}
+
+async function submitLogin() {
+  touched.value = { email: true, password: true }
+  loginError.value = ''
+  if (hasErrors.value || auth.loading) return
+
+  try {
+    await auth.login(form.value.email.trim(), form.value.password)
+    router.push(route.query.redirect || { name: 'dashboard' })
+  } catch (error) {
+    loginError.value = error.message || 'Login failed. Check the backend and credentials.'
+  }
 }
 
 function focusRoleFromKeyboard(event, targetIndex) {
@@ -122,7 +155,7 @@ onMounted(() => {
         <span class="demo-pill">
           <IconSymbol name="spark" :size="15" />
           <ShinyText
-            text="Milestone demo mode"
+            text="Backend connected demo"
             color="oklch(0.93 0.055 78)"
             shine-color="#ffffff"
             :speed="3.1"
@@ -145,7 +178,7 @@ onMounted(() => {
         <BlurText
           as="p"
           class="hero-subcopy"
-          text="Choose a reviewer role and enter the exact Habitia workspace for payments, gate access, complaints, community updates, operations, and AI reports."
+          text="Use seeded reviewer credentials to enter the backend-connected Habitia workspace for payments, gate access, complaints, community updates, operations, and AI reports."
           :delay="48"
           :step-duration="0.34"
           direction="bottom"
@@ -183,7 +216,7 @@ onMounted(() => {
       <div class="panel-head">
         <span class="panel-chip">
           <ShinyText
-            text="No password required"
+            text="Real backend login"
             color="var(--c-primary)"
             shine-color="#0ea5a4"
             :speed="3.4"
@@ -191,10 +224,10 @@ onMounted(() => {
             pause-on-hover
           />
         </span>
-        <h2 id="role-title">Choose your workspace</h2>
+        <h2 id="role-title">Sign in to Habitia</h2>
         <p id="role-help">
-          Demo mode lets reviewers enter any role instantly. Select a role card to
-          continue into the app.
+          Select a seeded reviewer account or enter credentials directly. Every login
+          calls the Flask API and stores a JWT session.
         </p>
       </div>
 
@@ -211,14 +244,54 @@ onMounted(() => {
         </div>
       </div>
 
+      <form class="login-form" @submit.prevent="submitLogin">
+        <label class="field" for="login-email">
+          <span>Email</span>
+          <input
+            id="login-email"
+            class="input"
+            v-model="form.email"
+            type="email"
+            autocomplete="username"
+            :aria-invalid="!!formErrors.email"
+            @blur="touched.email = true"
+          />
+          <small v-if="formErrors.email" class="field-error">{{ formErrors.email }}</small>
+        </label>
+
+        <label class="field" for="login-password">
+          <span>Password</span>
+          <input
+            id="login-password"
+            class="input"
+            v-model="form.password"
+            type="password"
+            autocomplete="current-password"
+            :aria-invalid="!!formErrors.password"
+            @blur="touched.password = true"
+          />
+          <small v-if="formErrors.password" class="field-error">{{ formErrors.password }}</small>
+        </label>
+
+        <div v-if="loginError" class="form-alert" role="alert">
+          <IconSymbol name="error" :size="17" />
+          {{ loginError }}
+        </div>
+
+        <button class="btn btn-primary btn-block" type="submit" :disabled="auth.loading">
+          <IconSymbol :name="auth.loading ? 'ellipsis' : 'logIn'" :size="17" />
+          {{ auth.loading ? 'Signing in...' : `Sign in as ${activeMeta.label}` }}
+        </button>
+      </form>
+
       <p id="role-keyboard-help" class="sr-only">
-        Use arrow keys to move between role cards, then press Enter to open a workspace.
+        Use arrow keys to move between demo account cards, then press Enter to fill the login form.
       </p>
 
       <div
         class="roles"
         ref="rolesRef"
-        aria-label="Demo role choices"
+        aria-label="Seeded demo accounts"
         aria-describedby="role-keyboard-help"
         @keydown.down.prevent="moveRoleFocus($event, 1)"
         @keydown.right.prevent="moveRoleFocus($event, 1)"
@@ -254,7 +327,7 @@ onMounted(() => {
             <span class="role-label">{{ ROLE_META[r].label }}</span>
             <span :id="`role-desc-${r}`" class="role-desc">{{ ROLE_META[r].desc }}</span>
           </span>
-          <span class="role-action">{{ roleStories[r].action }}</span>
+          <span class="role-action">Use credentials</span>
           <IconSymbol class="role-chevron" name="chevron" :size="18" />
         </GlareHover>
       </div>
@@ -264,8 +337,7 @@ onMounted(() => {
       </div>
 
       <p class="note">
-        V1 uses local mock data with Pinia. No backend, payment gateway, or real
-        authentication is needed for this review build.
+        Seeded accounts use password <strong>Habitia@123</strong>. Start the backend before signing in.
       </p>
     </section>
   </main>
@@ -495,6 +567,27 @@ onMounted(() => {
   padding: 12px;
   border-radius: 14px;
   background: var(--c-surface-muted);
+}
+
+.login-form {
+  display: grid;
+  gap: 10px;
+}
+
+.login-form .field {
+  margin-bottom: 0;
+}
+
+.form-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+  font-size: 0.86rem;
+  font-weight: 700;
 }
 
 .selected-icon {
