@@ -9,8 +9,10 @@ Habitia is a role-aware residential society management platform. It brings
 society administration, finance, gate security, complaints, community
 communication, operations, and AI assistance into one clean product experience.
 
-The project is currently focused on building a polished frontend demo with mock
-data so reviewers can explore every major workflow without needing a backend.
+The project is now wired as a backend-backed Vue + Flask application. The
+frontend still preserves the original polished role-aware UX, but auth,
+finance, security, complaints, community, operations, onboarding, and AI flows
+call the Flask JWT API.
 
 ## Current Frontend Direction
 
@@ -44,18 +46,19 @@ Habitia supports five demo roles:
 
 ## Demo Login Behavior
 
-The V1 frontend uses a role-entry screen instead of a real username/password
-login. Reviewers can choose any of the five roles in one click and immediately
-enter that role's workspace.
+The app uses real email/password login against `/api/v1/auth/login`. The login
+screen shows seeded demo cards for reviewer convenience; clicking a card fills
+the form, but submit still calls the backend.
 
-This is intentional for Milestone review:
+All seeded accounts use password `Habitia@123`:
 
-- No backend is required.
-- No real authentication, OTP, payment, or AI service is called.
-- Pinia mock data drives each role's dashboard, navigation, forms, and simulated
-  workflow states.
-- Role cards are keyboard accessible; use Tab to reach the cards, arrow keys to
-  move between them, and Enter to open a workspace.
+| Email | Role |
+| --- | --- |
+| `resident@habitia.test` | Resident |
+| `secretary@habitia.test` | Society Secretary |
+| `treasurer@habitia.test` | Treasurer |
+| `security@habitia.test` | Security Guard |
+| `committee@habitia.test` | Committee Member |
 
 ## Feature Scope
 
@@ -108,18 +111,41 @@ Commit style examples:
 
 ## Local Development
 
-The frontend lives under `frontend/`.
+Run the backend on `5001`, then the frontend on `5173`.
 
-Expected commands:
+Backend:
+
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+PORT=5001 flask --app run seed
+PORT=5001 python run.py
+```
+
+Frontend:
 
 ```bash
 cd frontend
-npm install
+npm ci
+cp .env.example .env
 npm run dev
 npm run build
 ```
 
-The V1 frontend uses mock Pinia data. No backend is required for demo flow.
+`VITE_API_BASE_URL` defaults to `http://127.0.0.1:5001/api/v1`.
+
+AI behavior:
+
+- `/ai/finance/forecast` works without `GEMINI_API_KEY`.
+- Chat, receipt scan, financial summary, and MoM return a clean unavailable
+  state when `GEMINI_API_KEY` is absent.
+
+PR merge order for the integration train: #16, #17, #18, #19, then PR5. Rebase
+each next PR on `origin/main` after the previous PR merges, push
+`--force-with-lease`, and confirm the diff only contains that PR's work.
 
 ## Design Sources Of Truth
 

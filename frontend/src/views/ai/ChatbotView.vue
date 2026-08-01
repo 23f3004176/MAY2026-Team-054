@@ -1,20 +1,19 @@
 <script setup>
 import { nextTick, onMounted, ref } from 'vue'
 import { gsap } from 'gsap'
-import { useDataStore } from '@/stores/data'
-import { inr } from '@/utils/format'
+import { apiRequest } from '@/services/api'
 import PageHeader from '@/components/PageHeader.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
 
-const data = useDataStore()
 const input = ref('')
 const typing = ref(false)
+const unavailable = ref('')
 const scroller = ref(null)
 const pageRef = ref(null)
 const messages = ref([
   {
     from: 'bot',
-    text: "Hi, I'm Habi. I can answer society questions about dues, complaints, visitors, documents, polls, and announcements using this V1 demo data.",
+    text: "Hi, I'm Habi. I can answer society questions using live Habitia context when AI is available.",
   },
 ])
 const suggestions = [
@@ -25,41 +24,31 @@ const suggestions = [
   'Clubhouse timings?',
 ]
 
-function answer(question) {
-  const text = question.toLowerCase()
-  if (text.includes('due') || text.includes('maintenance') || text.includes('pay')) {
-    return `Your pending maintenance is ${inr(data.pendingDuesTotal)} for ${data.pendingDues.map((due) => due.month).join(', ') || 'nothing pending'}. Open Pay Bills to complete the payment flow.`
-  }
-  if (text.includes('visitor') || text.includes('guest') || text.includes('approve')) {
-    return 'Open My Visitors, choose Pre-approve, enter guest details, and share the generated pass code. Security verifies the code at the gate.'
-  }
-  if (text.includes('complaint') || text.includes('open')) {
-    return `There are ${data.openComplaints.length} active complaints. Raise a new complaint from Complaints; AI routing suggests the first owner, and secretary can update status and remarks.`
-  }
-  if (text.includes('agm') || text.includes('meeting')) {
-    return 'The next AGM is on 14 July 2026 at 6 PM in the clubhouse. The agenda is available in Documents.'
-  }
-  if (text.includes('clubhouse') || text.includes('gym') || text.includes('timing')) {
-    return 'The clubhouse gym is open 5 AM-10 PM. New equipment was announced recently, so residents can check Announcements for the latest notice.'
-  }
-  if (text.includes('water')) {
-    return 'Water supply maintenance is scheduled on 2 July from 10 AM to 1 PM for tank cleaning.'
-  }
-  return 'I can help with dues, complaints, visitors, announcements, polls, and documents in this simulated V1 assistant. Try one of the suggestions below.'
-}
-
 async function send(text) {
   const question = (text ?? input.value).trim()
   if (!question || typing.value) return
 
   messages.value.push({ from: 'user', text: question })
   input.value = ''
+  unavailable.value = ''
   await scroll()
   typing.value = true
-  await new Promise((resolve) => window.setTimeout(resolve, 520))
-  typing.value = false
-  messages.value.push({ from: 'bot', text: answer(question) })
-  await scroll()
+  try {
+    const result = await apiRequest('/ai/chat', {
+      method: 'POST',
+      body: { message: question },
+    })
+    messages.value.push({ from: 'bot', text: result.data.reply })
+  } catch (error) {
+    const message = error.status === 503
+      ? 'AI unavailable. Configure GEMINI_API_KEY on the backend to enable live assistant replies.'
+      : error.message
+    unavailable.value = message
+    messages.value.push({ from: 'bot', text: message })
+  } finally {
+    typing.value = false
+    await scroll()
+  }
 }
 
 async function scroll() {
@@ -82,7 +71,7 @@ onMounted(() => {
 
 <template>
   <div class="assistant-page" ref="pageRef">
-    <PageHeader title="AI Assistant" sub="Ask practical society questions and get contextual demo answers." />
+    <PageHeader title="AI Assistant" sub="Ask practical society questions and get backend-grounded AI replies." />
 
     <section class="assistant-head card" data-reveal>
       <span class="bot-avatar">
@@ -90,9 +79,14 @@ onMounted(() => {
       </span>
       <div>
         <h2>Habi answers from society context</h2>
-        <p>Simulated assistant responses use maintenance, visitor, complaint, announcement, and document data already in this frontend.</p>
+        <p>Replies come from the Flask AI endpoint and degrade cleanly when the model key is not configured.</p>
       </div>
     </section>
+
+    <div v-if="unavailable" class="notice-strip ai-unavailable" role="status" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ unavailable }}
+    </div>
 
     <section class="chat-panel" data-reveal>
       <div ref="scroller" class="chat-body" aria-live="polite" aria-label="Conversation">
@@ -154,6 +148,18 @@ onMounted(() => {
   margin: 4px 0 0;
   color: var(--c-text-soft);
   font-size: 0.9rem;
+}
+
+.notice-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+  font-size: 0.86rem;
+  font-weight: 700;
 }
 
 .bot-avatar,

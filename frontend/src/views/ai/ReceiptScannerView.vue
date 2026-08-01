@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { gsap } from 'gsap'
 import { useDataStore } from '@/stores/data'
 import { useRouter } from 'vue-router'
+import { apiRequest } from '@/services/api'
 import { inr } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
@@ -14,12 +15,9 @@ const state = ref('idle')
 const progress = ref(0)
 const extracted = ref(null)
 const touched = ref({ title: false, vendor: false, amount: false })
-
-const samples = [
-  { title: 'Generator diesel refill', vendor: 'IndianOil', amount: 12400, category: 'Utilities', date: '2026-06-30' },
-  { title: 'Garden plants and manure', vendor: 'GreenThumb', amount: 5600, category: 'Maintenance', date: '2026-06-30' },
-  { title: 'CCTV camera replacement', vendor: 'SecureForce', amount: 9800, category: 'Repairs', date: '2026-06-30' },
-]
+const fileInput = ref(null)
+const unavailable = ref('')
+const saving = ref(false)
 const formErrors = computed(() => ({
   title: touched.value.title && !extracted.value?.title?.trim() ? 'Title is required.' : '',
   vendor: touched.value.vendor && !extracted.value?.vendor?.trim() ? 'Vendor is required.' : '',
@@ -27,31 +25,67 @@ const formErrors = computed(() => ({
 }))
 const hasErrors = computed(() => Object.values(formErrors.value).some(Boolean))
 
-function scan() {
+async function scan(file) {
+  unavailable.value = ''
   state.value = 'scanning'
-  progress.value = 12
-  window.setTimeout(() => { progress.value = 44 }, 260)
-  window.setTimeout(() => { progress.value = 76 }, 620)
-  window.setTimeout(() => {
-    extracted.value = { ...samples[data.expenses.length % samples.length] }
+  progress.value = 35
+  try {
+    const form = new FormData()
+    form.append('file', file)
+    const result = await apiRequest('/ai/receipts/scan', { method: 'POST', body: form })
+    const receipt = result.data
+    extracted.value = {
+      title: receipt.description || `${receipt.vendor || 'Receipt'} expense`,
+      vendor: receipt.vendor || '',
+      amount: Number(receipt.amount || 0),
+      category: receipt.category || data.expenseCategories[0]?.name || 'Maintenance',
+      date: receipt.expense_date || new Date().toISOString().slice(0, 10),
+    }
     touched.value = { title: false, vendor: false, amount: false }
     progress.value = 100
     state.value = 'review'
-  }, 980)
+  } catch (error) {
+    progress.value = 0
+    unavailable.value = error.status === 503
+      ? 'AI unavailable. Configure GEMINI_API_KEY on the backend to scan receipts.'
+      : error.message
+    state.value = 'idle'
+  }
 }
 
-function save() {
+function chooseFile() {
+  fileInput.value?.click()
+}
+
+async function onFileChange(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  await scan(file)
+  event.target.value = ''
+}
+
+async function scanSample() {
+  const blob = pngBlob()
+  await scan(new File([blob], 'sample-receipt.png', { type: 'image/png' }))
+}
+
+async function save() {
   touched.value = { title: true, vendor: true, amount: true }
   if (hasErrors.value) return
 
-  data.addExpense({
-    ...extracted.value,
-    title: extracted.value.title.trim(),
-    vendor: extracted.value.vendor.trim(),
-    amount: Number(extracted.value.amount),
-    aiCategorized: true,
-  })
-  state.value = 'saved'
+  saving.value = true
+  try {
+    await data.addExpense({
+      ...extracted.value,
+      title: extracted.value.title.trim(),
+      vendor: extracted.value.vendor.trim(),
+      amount: Number(extracted.value.amount),
+      aiCategorized: true,
+    })
+    state.value = 'saved'
+  } finally {
+    saving.value = false
+  }
 }
 
 function reset() {
@@ -59,9 +93,18 @@ function reset() {
   progress.value = 0
   extracted.value = null
   touched.value = { title: false, vendor: false, amount: false }
+  unavailable.value = ''
+}
+
+function pngBlob() {
+  const raw = atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mO8e/fufwAJAwOHD4YBWQAAAABJRU5ErkJggg==')
+  const bytes = new Uint8Array(raw.length)
+  for (let index = 0; index < raw.length; index += 1) bytes[index] = raw.charCodeAt(index)
+  return new Blob([bytes], { type: 'image/png' })
 }
 
 onMounted(() => {
+  data.loadFinance().catch(() => {})
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -85,7 +128,7 @@ onMounted(() => {
           Treasurer capture
         </span>
         <h2>Receipt to expense in review-first steps</h2>
-        <p>Upload or capture, let the simulated AI extract fields, then verify the values before adding to expenses.</p>
+        <p>Upload or capture, let the backend AI extract fields, then verify the values before adding to expenses.</p>
       </div>
       <div class="scanner-stat">
         <span>AI category</span>
@@ -95,17 +138,22 @@ onMounted(() => {
     </section>
 
     <section v-if="state === 'idle'" class="drop-zone" data-reveal>
+      <input ref="fileInput" class="sr-file" type="file" accept="image/png,image/jpeg,image/webp" @change="onFileChange" />
       <div class="drop-icon">
         <IconSymbol name="camera" :size="42" />
       </div>
       <h3>Upload or capture receipt</h3>
-      <p>JPG, PNG, or PDF. The scanner extracts vendor, amount, category, and date for treasurer review.</p>
+      <p>JPG, PNG, or WebP. The scanner extracts vendor, amount, category, and date for treasurer review.</p>
+      <div v-if="unavailable" class="notice-strip error" role="status">
+        <IconSymbol name="error" :size="18" />
+        {{ unavailable }}
+      </div>
       <div class="drop-actions">
-        <button class="btn btn-primary" type="button" @click="scan">
+        <button class="btn btn-primary" type="button" @click="chooseFile">
           <IconSymbol name="camera" :size="17" />
           Select receipt
         </button>
-        <button class="btn btn-ghost" type="button" @click="scan">
+        <button class="btn btn-ghost" type="button" @click="scanSample">
           <IconSymbol name="receiptDoc" :size="17" />
           Use sample receipt
         </button>
@@ -162,11 +210,9 @@ onMounted(() => {
         <label class="field" for="receipt-category">
           <span>Category</span>
           <select id="receipt-category" class="select" v-model="extracted.category">
-            <option>Maintenance</option>
-            <option>Salaries</option>
-            <option>Utilities</option>
-            <option>Repairs</option>
-            <option>Events</option>
+            <option v-for="category in data.expenseCategories" :key="category.id" :value="category.name">
+              {{ category.name }}
+            </option>
           </select>
         </label>
         <label class="field" for="receipt-date">
@@ -177,8 +223,8 @@ onMounted(() => {
 
       <div class="review-actions">
         <button class="btn btn-ghost" type="button" @click="reset">Rescan</button>
-        <button class="btn btn-primary" type="button" @click="save">
-          Confirm and save
+        <button class="btn btn-primary" type="button" :disabled="saving" @click="save">
+          {{ saving ? 'Saving...' : 'Confirm and save' }}
         </button>
       </div>
     </section>
@@ -283,6 +329,29 @@ onMounted(() => {
   border: 2px dashed var(--c-border);
   border-radius: 16px;
   background: var(--c-surface);
+}
+
+.sr-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.notice-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  padding: 11px 12px;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.notice-strip.error {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
 }
 
 .drop-zone:hover {
