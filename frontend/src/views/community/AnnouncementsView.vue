@@ -16,6 +16,8 @@ const showAdd = ref(false)
 const form = ref({ title: '', body: '' })
 const touched = ref({ title: false, body: false })
 const success = ref('')
+const busy = ref(false)
+const editing = ref(null)
 
 const sorted = computed(() =>
   [...data.announcements].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.date.localeCompare(a.date)))
@@ -30,20 +32,47 @@ function openPost() {
   form.value = { title: '', body: '' }
   touched.value = { title: false, body: false }
   success.value = ''
+  editing.value = null
   showAdd.value = true
 }
 
-function post() {
+function openEdit(item) {
+  form.value = { title: item.title, body: item.body }
+  touched.value = { title: false, body: false }
+  success.value = ''
+  editing.value = item
+  showAdd.value = true
+}
+
+async function post() {
   touched.value = { title: true, body: true }
   if (hasErrors.value) return
 
-  data.addAnnouncement({ title: form.value.title.trim(), body: form.value.body.trim() })
-  success.value = 'Announcement published for residents.'
-  form.value = { title: '', body: '' }
-  touched.value = { title: false, body: false }
+  busy.value = true
+  try {
+    const payload = { title: form.value.title.trim(), body: form.value.body.trim() }
+    if (editing.value) {
+      await data.updateAnnouncement(editing.value.id, payload)
+      success.value = 'Announcement updated for residents.'
+    } else {
+      await data.addAnnouncement(payload)
+      success.value = 'Announcement published for residents.'
+    }
+    form.value = { title: '', body: '' }
+    touched.value = { title: false, body: false }
+    editing.value = null
+  } finally {
+    busy.value = false
+  }
 }
 
-onMounted(() => {
+async function remove(item) {
+  if (!window.confirm(`Delete "${item.title}"?`)) return
+  await data.deleteAnnouncement(item.id)
+}
+
+onMounted(async () => {
+  await data.loadCommunity().catch(() => {})
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -83,6 +112,11 @@ onMounted(() => {
       </div>
     </section>
 
+    <div v-if="data.errors.community" class="notice-strip error" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.community }}
+    </div>
+
     <section v-if="sorted.length" class="announcement-list" data-reveal>
       <article v-for="item in sorted" :key="item.id" class="announcement-card" :class="{ pinned: item.pinned }">
         <div class="announcement-top">
@@ -104,6 +138,10 @@ onMounted(() => {
           </div>
         </div>
         <p>{{ item.body }}</p>
+        <div v-if="canPost" class="announcement-actions">
+          <button class="btn btn-ghost btn-sm" type="button" @click="openEdit(item)">Edit</button>
+          <button class="btn btn-ghost btn-sm" type="button" @click="remove(item)">Delete</button>
+        </div>
       </article>
     </section>
 
@@ -113,7 +151,7 @@ onMounted(() => {
       <span>Official society updates will appear here once posted.</span>
     </div>
 
-    <AppModal v-if="showAdd" title="Post announcement" @close="showAdd = false">
+    <AppModal v-if="showAdd" :title="editing ? 'Edit announcement' : 'Post announcement'" @close="showAdd = false">
       <div v-if="success" class="success-strip" role="status">
         <IconSymbol name="success" :size="18" />
         {{ success }}
@@ -147,8 +185,8 @@ onMounted(() => {
       </label>
       <p id="announcement-body-error" v-if="formErrors.body" class="field-error">{{ formErrors.body }}</p>
 
-      <button class="btn btn-primary btn-block" type="button" @click="post">
-        Publish to residents
+      <button class="btn btn-primary btn-block" type="button" :disabled="busy" @click="post">
+        {{ busy ? 'Saving...' : editing ? 'Save announcement' : 'Publish to residents' }}
       </button>
     </AppModal>
   </div>
@@ -172,10 +210,21 @@ onMounted(() => {
 .announce-pill,
 .announcement-top,
 .announcement-meta,
+.announcement-actions,
 .success-strip {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.announcement-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.notice-strip.error {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
 }
 
 .announce-pill {

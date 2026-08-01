@@ -2,13 +2,22 @@
 import { computed, onMounted, ref } from 'vue'
 import { gsap } from 'gsap'
 import { useDataStore } from '@/stores/data'
+import { useAuthStore } from '@/stores/auth'
+import { ROLES } from '@/config/roles'
 import PageHeader from '@/components/PageHeader.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
+const auth = useAuthStore()
 const pageRef = ref(null)
 const filter = ref('All')
 const downloadNotice = ref('')
+const uploadNotice = ref('')
+const uploadError = ref('')
+const uploadCategory = ref('General')
+const uploadFile = ref(null)
+const uploading = ref(false)
+const canUpload = computed(() => auth.role === ROLES.SECRETARY)
 
 const categories = computed(() => ['All', ...new Set(data.documents.map((document) => document.category))])
 const counts = computed(() => categories.value.reduce((acc, category) => {
@@ -21,11 +30,45 @@ const list = computed(() =>
   filter.value === 'All' ? data.documents : data.documents.filter((document) => document.category === filter.value))
 const latestDocument = computed(() => [...data.documents].sort((a, b) => b.date.localeCompare(a.date))[0])
 
-function download(document) {
-  downloadNotice.value = `${document.name} is ready as a V1 download placeholder.`
+async function download(document) {
+  downloadNotice.value = ''
+  const blob = await data.downloadDocument(document)
+  const url = URL.createObjectURL(blob)
+  const link = window.document.createElement('a')
+  link.href = url
+  link.download = document.name
+  link.click()
+  URL.revokeObjectURL(url)
+  downloadNotice.value = `${document.name} downloaded.`
 }
 
-onMounted(() => {
+function onFileChange(event) {
+  uploadFile.value = event.target.files?.[0] || null
+  uploadNotice.value = ''
+  uploadError.value = ''
+}
+
+async function upload() {
+  uploadError.value = ''
+  uploadNotice.value = ''
+  if (!uploadFile.value) {
+    uploadError.value = 'Choose a file to upload.'
+    return
+  }
+  uploading.value = true
+  try {
+    await data.uploadDocument({ file: uploadFile.value, category: uploadCategory.value.trim() || 'General' })
+    uploadNotice.value = `${uploadFile.value.name} uploaded.`
+    uploadFile.value = null
+  } catch (error) {
+    uploadError.value = error.message
+  } finally {
+    uploading.value = false
+  }
+}
+
+onMounted(async () => {
+  await data.loadCommunity().catch(() => {})
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -62,6 +105,28 @@ onMounted(() => {
       <IconSymbol name="download" :size="18" />
       {{ downloadNotice }}
     </div>
+
+    <div v-if="data.errors.community" class="notice-strip error" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.community }}
+    </div>
+
+    <section v-if="canUpload" class="upload-band" data-reveal>
+      <label class="field compact" for="document-category">
+        <span>Category</span>
+        <input id="document-category" class="input" v-model="uploadCategory" />
+      </label>
+      <label class="field compact" for="document-file">
+        <span>File</span>
+        <input id="document-file" class="input" type="file" @change="onFileChange" />
+      </label>
+      <button class="btn btn-primary" type="button" :disabled="uploading" @click="upload">
+        <IconSymbol name="upload" :size="15" />
+        {{ uploading ? 'Uploading...' : 'Upload' }}
+      </button>
+      <span v-if="uploadNotice" class="inline-success">{{ uploadNotice }}</span>
+      <span v-if="uploadError" class="field-error">{{ uploadError }}</span>
+    </section>
 
     <section class="tabs document-tabs" data-reveal aria-label="Document category filter">
       <button
@@ -104,7 +169,7 @@ onMounted(() => {
     <div v-else class="empty-state" data-reveal>
       <IconSymbol name="document" :size="38" />
       <strong>No documents in {{ filter }}</strong>
-      <span>Switch categories or add official records once upload support is available.</span>
+      <span>Switch categories or upload official records when you have secretary access.</span>
     </div>
   </div>
 </template>
@@ -186,6 +251,31 @@ onMounted(() => {
   font-weight: 700;
 }
 
+.notice-strip.error {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.upload-band {
+  display: grid;
+  gap: 10px;
+  align-items: end;
+  border: 1px solid var(--c-border);
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--c-surface);
+}
+
+.field.compact {
+  margin: 0;
+}
+
+.inline-success {
+  color: var(--c-success);
+  font-weight: 750;
+  font-size: 0.86rem;
+}
+
 .document-tabs .tab {
   gap: 8px;
 }
@@ -228,6 +318,10 @@ onMounted(() => {
   .document-hero {
     grid-template-columns: 1fr 260px;
     align-items: center;
+  }
+
+  .upload-band {
+    grid-template-columns: minmax(160px, 220px) minmax(220px, 1fr) auto;
   }
 }
 

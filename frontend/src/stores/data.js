@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { apiRequest } from '@/services/api'
+import { apiDownload, apiRequest } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { ROLES } from '@/config/roles'
 
@@ -81,6 +81,7 @@ export const useDataStore = defineStore('data', {
     ],
 
     // ----- Epic 5: Operations -----
+    vendors: [],
     staff: [
       { id: uid(), name: 'Lakshmi Devi', role: 'Housekeeping', shift: 'Morning', present: true, phone: '98xxxx1023' },
       { id: uid(), name: 'Ganesh Rao', role: 'Gardener', shift: 'Morning', present: true, phone: '98xxxx7741' },
@@ -97,6 +98,11 @@ export const useDataStore = defineStore('data', {
       { id: uid(), title: 'Lift modernization — Tower B', vendor: 'OtisCare', progress: 25, due: '2026-08-30', status: 'in-progress' },
       { id: uid(), title: 'Garden landscaping', vendor: 'GreenThumb', progress: 100, due: '2026-06-10', status: 'done' },
     ],
+    admin: {
+      society: null,
+      flats: [],
+      users: [],
+    },
   }),
 
   getters: {
@@ -199,6 +205,69 @@ export const useDataStore = defineStore('data', {
         throw error
       } finally {
         this.setLoading('complaints', false)
+      }
+    },
+    async loadCommunity() {
+      const auth = useAuthStore()
+      if (!auth.isAuthenticated) return
+      this.setLoading('community', true)
+      this.clearError('community')
+      try {
+        const [announcementsResult, documentsResult, pollsResult] = await Promise.all([
+          apiRequest('/announcements'),
+          apiRequest('/documents'),
+          apiRequest('/polls'),
+        ])
+        this.announcements = announcementsResult.data.map(mapAnnouncement)
+        this.documents = documentsResult.data.map(mapDocument)
+        this.polls = pollsResult.data.map(mapPoll)
+      } catch (error) {
+        this.setError('community', error)
+        throw error
+      } finally {
+        this.setLoading('community', false)
+      }
+    },
+    async loadOperations() {
+      const auth = useAuthStore()
+      if (![ROLES.SECRETARY, ROLES.COMMITTEE].includes(auth.role)) return
+      this.setLoading('operations', true)
+      this.clearError('operations')
+      try {
+        if (auth.role === ROLES.COMMITTEE) {
+          const workResult = await apiRequest('/work-items')
+          this.workItems = workResult.data.map(mapWorkItem)
+          return
+        }
+
+        const [staffResult, readingsResult, workResult, vendorsResult, societyResult, flatsResult, usersResult] = await Promise.all([
+          apiRequest('/staff'),
+          apiRequest('/utility-readings'),
+          apiRequest('/work-items'),
+          apiRequest('/vendors'),
+          apiRequest('/society'),
+          apiRequest('/flats'),
+          apiRequest('/users'),
+        ])
+        this.staff = staffResult.data.map(mapStaff)
+        this.meters = readingsResult.data.map(mapMeter)
+        this.workItems = workResult.data.map(mapWorkItem)
+        this.vendors = vendorsResult.data.map(mapVendor)
+        this.admin = {
+          society: societyResult.data,
+          flats: flatsResult.data,
+          users: usersResult.data,
+        }
+        this.society = {
+          name: societyResult.data?.name || this.society.name,
+          flats: flatsResult.data.length,
+          occupied: flatsResult.data.filter((flat) => flat.occupancy_status === 'occupied').length,
+        }
+      } catch (error) {
+        this.setError('operations', error)
+        throw error
+      } finally {
+        this.setLoading('operations', false)
       }
     },
     // Finance
@@ -335,22 +404,172 @@ export const useDataStore = defineStore('data', {
     },
 
     // Community
-    addAnnouncement(payload) { this.announcements.unshift({ id: uid(), date: today, pinned: false, author: 'Society Secretary', ...payload }) },
-    votePoll(pollId, optionIndex) {
-      const p = this.polls.find((x) => x.id === pollId)
-      if (p && !p.voted && p.status === 'open') { p.options[optionIndex].votes++; p.voted = true }
+    async addAnnouncement(payload) {
+      const result = await apiRequest('/announcements', {
+        method: 'POST',
+        body: {
+          title: payload.title,
+          body: payload.body,
+          pinned: !!payload.pinned,
+        },
+      })
+      this.announcements.unshift(mapAnnouncement(result.data))
+      return result.data
     },
-    addPoll(payload) {
-      this.polls.unshift({ id: uid(), status: 'open', voted: false, options: payload.options.map((t) => ({ text: t, votes: 0 })), question: payload.question, closes: payload.closes })
+    async updateAnnouncement(id, payload) {
+      const item = this.announcements.find((announcement) => announcement.id === id)
+      if (!item) return null
+      const result = await apiRequest(`/announcements/${id}`, {
+        method: 'PATCH',
+        body: payload,
+      })
+      Object.assign(item, mapAnnouncement(result.data))
+      return result.data
+    },
+    async deleteAnnouncement(id) {
+      await apiRequest(`/announcements/${id}`, { method: 'DELETE' })
+      this.announcements = this.announcements.filter((announcement) => announcement.id !== id)
+    },
+    async uploadDocument({ file, category }) {
+      const form = new FormData()
+      form.append('category', category)
+      form.append('file', file)
+      const result = await apiRequest('/documents', { method: 'POST', body: form })
+      this.documents.unshift(mapDocument(result.data))
+      return result.data
+    },
+    async downloadDocument(document) {
+      return apiDownload(`/documents/${document.id}/download`)
+    },
+    async votePoll(pollId, optionId) {
+      const p = this.polls.find((x) => x.id === pollId)
+      if (!p || p.voted || p.status !== 'open') return null
+      const result = await apiRequest(`/polls/${pollId}/vote`, {
+        method: 'POST',
+        body: { option_id: optionId },
+      })
+      Object.assign(p, mapPoll(result.data))
+      return result.data
+    },
+    async addPoll(payload) {
+      const result = await apiRequest('/polls', {
+        method: 'POST',
+        body: {
+          question: payload.question,
+          closes_on: payload.closes,
+          options: payload.options,
+        },
+      })
+      this.polls.unshift(mapPoll(result.data))
+      return result.data
+    },
+    async closePoll(id) {
+      const p = this.polls.find((poll) => poll.id === id)
+      if (!p) return null
+      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
+      const result = await apiRequest(`/polls/${id}`, {
+        method: 'PATCH',
+        body: { closes_on: yesterday },
+      })
+      Object.assign(p, mapPoll(result.data))
+      return result.data
     },
 
     // Operations
-    toggleStaffPresent(id) { const m = this.staff.find((x) => x.id === id); if (m) m.present = !m.present },
-    addStaff(payload) { this.staff.push({ id: uid(), present: true, ...payload }) },
-    updateMeter(id, curr) { const m = this.meters.find((x) => x.id === id); if (m) m.curr = curr },
-    updateWorkProgress(id, progress) {
+    async toggleStaffPresent(id) {
+      const m = this.staff.find((x) => x.id === id)
+      if (!m) return null
+      const result = await apiRequest(`/staff/${id}/toggle-present`, { method: 'PATCH' })
+      Object.assign(m, mapStaff(result.data))
+      return result.data
+    },
+    async addStaff(payload) {
+      const result = await apiRequest('/staff', {
+        method: 'POST',
+        body: {
+          name: payload.name,
+          designation: payload.role,
+          shift: payload.shift,
+          phone: payload.phone || null,
+        },
+      })
+      this.staff.push(mapStaff(result.data))
+      return result.data
+    },
+    async updateMeter(id, curr) {
+      const m = this.meters.find((x) => x.id === id)
+      if (!m) return null
+      const result = await apiRequest(`/utility-readings/${id}`, {
+        method: 'PATCH',
+        body: { current_reading: Number(curr) },
+      })
+      Object.assign(m, mapMeter(result.data))
+      return result.data
+    },
+    async updateWorkProgress(id, progress) {
       const w = this.workItems.find((x) => x.id === id)
-      if (w) { w.progress = progress; w.status = progress >= 100 ? 'done' : 'in-progress' }
+      if (!w) return null
+      const result = await apiRequest(`/work-items/${id}/progress`, {
+        method: 'PATCH',
+        body: { progress_percent: Number(progress) },
+      })
+      Object.assign(w, mapWorkItem(result.data))
+      return result.data
+    },
+    async updateSociety(payload) {
+      const result = await apiRequest('/society', {
+        method: 'PATCH',
+        body: {
+          name: payload.name,
+          registration_no: payload.registration_no || null,
+          address: payload.address || null,
+          total_blocks: Number(payload.total_blocks || 1),
+        },
+      })
+      this.admin.society = result.data
+      this.society.name = result.data.name
+      return result.data
+    },
+    async addFlat(payload) {
+      const result = await apiRequest('/flats', {
+        method: 'POST',
+        body: {
+          flat_number: payload.flat_number,
+          block_name: payload.block_name || null,
+          floor_no: payload.floor_no ? Number(payload.floor_no) : null,
+          occupancy_status: payload.occupancy_status || 'vacant',
+        },
+      })
+      this.admin.flats.push(result.data)
+      this.society.flats = this.admin.flats.length
+      this.society.occupied = this.admin.flats.filter((flat) => flat.occupancy_status === 'occupied').length
+      return result.data
+    },
+    async addUser(payload) {
+      const result = await apiRequest('/users', {
+        method: 'POST',
+        body: {
+          name: payload.name,
+          email: payload.email,
+          phone: payload.phone || null,
+          role: payload.role,
+          flat_id: payload.role === ROLES.RESIDENT ? Number(payload.flat_id) : null,
+          ownership_type: payload.ownership_type || 'owner',
+        },
+      })
+      this.admin.users.push(result.data)
+      await this.loadOperations()
+      return result.data
+    },
+    async updateUserStatus(id, status) {
+      const user = this.admin.users.find((item) => item.user_id === id)
+      if (!user) return null
+      const result = await apiRequest(`/users/${id}`, {
+        method: 'PATCH',
+        body: { status },
+      })
+      Object.assign(user, result.data)
+      return result.data
     },
   },
 })
@@ -451,6 +670,87 @@ function mapComplaint(complaint) {
     remarks: complaint.latest_remarks || '',
     aiRouted: !!complaint.ai_routed,
     description: complaint.description,
+  }
+}
+
+function mapAnnouncement(announcement) {
+  return {
+    id: announcement.announcement_id,
+    title: announcement.title,
+    body: announcement.body,
+    date: String(announcement.created_at || '').slice(0, 10),
+    pinned: !!announcement.pinned,
+    author: announcement.author || 'Society office',
+  }
+}
+
+function mapDocument(document) {
+  return {
+    id: document.document_id,
+    name: document.name,
+    type: document.file_type,
+    size: document.size_kb ? `${document.size_kb} KB` : 'Stored file',
+    date: String(document.created_at || '').slice(0, 10),
+    category: document.category,
+  }
+}
+
+function mapPoll(poll) {
+  return {
+    id: poll.poll_id,
+    question: poll.question,
+    closes: poll.closes_on,
+    status: poll.status,
+    voted: !!poll.voted,
+    options: (poll.options || []).map((option) => ({
+      optionId: option.option_id,
+      text: option.text,
+      votes: option.votes || 0,
+    })),
+  }
+}
+
+function mapStaff(staff) {
+  return {
+    id: staff.staff_id,
+    name: staff.name,
+    role: staff.designation,
+    shift: staff.shift,
+    present: !!staff.present,
+    phone: staff.phone || '',
+  }
+}
+
+function mapMeter(meter) {
+  return {
+    id: meter.reading_id,
+    block: meter.block_label,
+    unit: meter.unit,
+    prev: Number(meter.previous_reading),
+    curr: Number(meter.current_reading),
+    month: meter.reading_month,
+    consumption: Number(meter.consumption),
+  }
+}
+
+function mapWorkItem(item) {
+  return {
+    id: item.work_item_id,
+    title: item.title,
+    vendorId: item.vendor_id,
+    vendor: item.vendor_name || 'Unassigned vendor',
+    progress: Number(item.progress_percent),
+    due: item.due_date,
+    status: item.status,
+  }
+}
+
+function mapVendor(vendor) {
+  return {
+    id: vendor.vendor_id,
+    name: vendor.company_name,
+    serviceType: vendor.service_type,
+    phone: vendor.phone,
   }
 }
 

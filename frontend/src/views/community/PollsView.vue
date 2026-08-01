@@ -17,6 +17,7 @@ const form = ref({ question: '', closes: '', options: ['', ''] })
 const touched = ref({ question: false, closes: false, options: false })
 const voteNotice = ref('')
 const createSuccess = ref('')
+const busy = ref(false)
 
 const openPolls = computed(() => data.polls.filter((poll) => poll.status === 'open'))
 const closedPolls = computed(() => data.polls.filter((poll) => poll.status === 'closed'))
@@ -55,28 +56,39 @@ function openCreate() {
   showAdd.value = true
 }
 
-function vote(poll, optionIndex) {
+async function vote(poll, option) {
   if (poll.voted || poll.status !== 'open') return
-  data.votePoll(poll.id, optionIndex)
+  await data.votePoll(poll.id, option.optionId)
   voteNotice.value = `Your vote was recorded for "${poll.question}".`
 }
 
-function create() {
+async function create() {
   touched.value = { question: true, closes: true, options: true }
   if (hasErrors.value) return
 
   const options = form.value.options.map((option) => option.trim()).filter(Boolean)
-  data.addPoll({
-    question: form.value.question.trim(),
-    closes: form.value.closes,
-    options,
-  })
-  createSuccess.value = 'Poll launched for residents.'
-  form.value = { question: '', closes: '', options: ['', ''] }
-  touched.value = { question: false, closes: false, options: false }
+  busy.value = true
+  try {
+    await data.addPoll({
+      question: form.value.question.trim(),
+      closes: form.value.closes,
+      options,
+    })
+    createSuccess.value = 'Poll launched for residents.'
+    form.value = { question: '', closes: '', options: ['', ''] }
+    touched.value = { question: false, closes: false, options: false }
+  } finally {
+    busy.value = false
+  }
 }
 
-onMounted(() => {
+async function closePoll(poll) {
+  await data.closePoll(poll.id)
+  voteNotice.value = `"${poll.question}" is closed.`
+}
+
+onMounted(async () => {
+  await data.loadCommunity().catch(() => {})
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -126,6 +138,11 @@ onMounted(() => {
       {{ voteNotice }}
     </div>
 
+    <div v-if="data.errors.community" class="notice-strip error" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.community }}
+    </div>
+
     <section v-if="data.polls.length" class="poll-list" data-reveal>
       <article v-for="poll in data.polls" :key="poll.id" class="poll-card">
         <div class="poll-top">
@@ -146,7 +163,7 @@ onMounted(() => {
             class="poll-option"
             type="button"
             :disabled="poll.voted || poll.status !== 'open'"
-            @click="vote(poll, index)"
+            @click="vote(poll, option)"
           >
             <span
               class="option-fill"
@@ -169,6 +186,14 @@ onMounted(() => {
           You voted in this poll.
         </p>
         <p v-else-if="poll.status === 'open'" class="vote-hint">Select an option to cast your vote.</p>
+        <button
+          v-if="canCreate && poll.status === 'open'"
+          class="btn btn-ghost btn-sm close-poll"
+          type="button"
+          @click="closePoll(poll)"
+        >
+          Close poll
+        </button>
       </article>
     </section>
 
@@ -237,8 +262,8 @@ onMounted(() => {
         <IconSymbol name="plus" :size="15" />
         Add option
       </button>
-      <button class="btn btn-primary btn-block" type="button" @click="create">
-        Launch poll
+      <button class="btn btn-primary btn-block" type="button" :disabled="busy" @click="create">
+        {{ busy ? 'Launching...' : 'Launch poll' }}
       </button>
     </AppModal>
   </div>
@@ -262,11 +287,21 @@ onMounted(() => {
 .poll-pill,
 .poll-meta,
 .notice-strip,
+.close-poll,
 .voted-note,
 .success-strip {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.notice-strip.error {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.close-poll {
+  justify-self: flex-start;
 }
 
 .poll-pill {

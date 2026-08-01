@@ -204,6 +204,8 @@ onMounted(() => {
   data.loadFinance().catch(() => {})
   data.loadSecurity().catch(() => {})
   data.loadComplaints().catch(() => {})
+  data.loadCommunity().catch(() => {})
+  data.loadOperations().catch(() => {})
 
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
