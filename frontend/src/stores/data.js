@@ -1,4 +1,7 @@
 import { defineStore } from 'pinia'
+import { apiRequest } from '@/services/api'
+import { useAuthStore } from '@/stores/auth'
+import { ROLES } from '@/config/roles'
 
 let _id = 1000
 const uid = () => ++_id
@@ -23,6 +26,10 @@ export const useDataStore = defineStore('data', {
       { id: uid(), month: 'Apr 2026', amount: 4500, status: 'paid', paidOn: '2026-04-04', method: 'Card' },
     ],
     collectionStats: { collected: 982500, expected: 1080000, defaulters: 18 },
+    expenseCategories: [],
+    financeDashboard: null,
+    loading: {},
+    errors: {},
 
     // ----- Epic 2: Security & Visitors -----
     visitors: [
@@ -98,6 +105,9 @@ export const useDataStore = defineStore('data', {
     openComplaints: (s) => s.complaints.filter((c) => c.status !== 'resolved'),
     visitorsAwaiting: (s) => s.visitors.filter((v) => v.status === 'awaiting'),
     expenseByCategory: (s) => {
+      if (s.financeDashboard?.expense_by_category?.length) {
+        return [...s.financeDashboard.expense_by_category].sort((a, b) => b.amount - a.amount)
+      }
       const m = {}
       s.expenses.forEach((e) => { m[e.category] = (m[e.category] || 0) + e.amount })
       return Object.entries(m).map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount)
@@ -105,13 +115,85 @@ export const useDataStore = defineStore('data', {
   },
 
   actions: {
-    // Finance
-    addExpense(payload) {
-      this.expenses.unshift({ id: uid(), date: today, aiCategorized: !!payload.aiCategorized, ...payload })
+    setLoading(key, value) {
+      this.loading[key] = value
     },
-    payDue(id, method) {
+    setError(key, error) {
+      this.errors[key] = error?.message || ''
+    },
+    clearError(key) {
+      this.errors[key] = ''
+    },
+    async loadFinance() {
+      const auth = useAuthStore()
+      this.setLoading('finance', true)
+      this.clearError('finance')
+      try {
+        const categoryResult = await apiRequest('/meta/expense-categories')
+        this.expenseCategories = categoryResult.data
+
+        if ([ROLES.SECRETARY, ROLES.TREASURER, ROLES.COMMITTEE].includes(auth.role)) {
+          const [dashboardResult, expensesResult] = await Promise.all([
+            apiRequest('/finance/dashboard'),
+            apiRequest('/expenses?per_page=100'),
+          ])
+          this.financeDashboard = dashboardResult.data
+          this.collectionStats = {
+            collected: dashboardResult.data.total_collected,
+            expected: dashboardResult.data.total_expected,
+            defaulters: dashboardResult.data.pending_bill_count,
+          }
+          this.expenses = expensesResult.data.map(mapExpense)
+        }
+
+        if (auth.role === ROLES.RESIDENT) {
+          const billsResult = await apiRequest('/bills/my')
+          this.dues = billsResult.data.map(mapBill)
+        }
+      } catch (error) {
+        this.setError('finance', error)
+        throw error
+      } finally {
+        this.setLoading('finance', false)
+      }
+    },
+    // Finance
+    async addExpense(payload) {
+      const category = this.expenseCategories.find((item) => item.name === payload.category)
+      if (!category) throw new Error(`Unknown expense category: ${payload.category}`)
+
+      const result = await apiRequest('/expenses', {
+        method: 'POST',
+        body: {
+          category_id: category.id,
+          amount: Number(payload.amount),
+          description: payload.title,
+          vendor: payload.vendor || null,
+          expense_date: payload.date || today,
+          ai_categorized: !!payload.aiCategorized,
+        },
+      })
+      this.expenses.unshift(mapExpense(result.data))
+      await this.loadFinance()
+      return result.data
+    },
+    async payDue(id, method) {
       const d = this.dues.find((x) => x.id === id)
-      if (d) { d.status = 'paid'; d.paidOn = today; d.method = method; this.collectionStats.collected += d.amount }
+      if (!d) return null
+      const paymentMethod = normalizePaymentMethod(method)
+      const result = await apiRequest(`/bills/${id}/pay`, {
+        method: 'POST',
+        body: {
+          payment_method: paymentMethod,
+          transaction_ref: `HAB-${Date.now()}-${id}`,
+        },
+      })
+      d.status = 'paid'
+      d.paidOn = today
+      d.method = method
+      this.collectionStats.collected += d.amount
+      await this.loadFinance()
+      return result.data
     },
 
     // Visitors
@@ -172,3 +254,47 @@ export const useDataStore = defineStore('data', {
     },
   },
 })
+
+function mapExpense(expense) {
+  return {
+    id: expense.expense_id,
+    date: expense.expense_date,
+    title: expense.description,
+    category: expense.category_name,
+    categoryId: expense.category_id,
+    vendor: expense.vendor || 'Unspecified',
+    amount: Number(expense.amount),
+    aiCategorized: !!expense.ai_categorized,
+    flagged: Number(expense.amount) > 50000,
+  }
+}
+
+function mapBill(bill) {
+  return {
+    id: bill.bill_id,
+    month: bill.bill_month,
+    amount: Number(bill.amount),
+    status: bill.status,
+    dueDate: bill.due_date,
+    paidOn: bill.paid_on,
+    method: displayPaymentMethod(bill.payment_method),
+  }
+}
+
+function normalizePaymentMethod(method) {
+  return {
+    UPI: 'upi',
+    Card: 'card',
+    'Net Banking': 'netbanking',
+    Cash: 'cash',
+  }[method] || 'upi'
+}
+
+function displayPaymentMethod(method) {
+  return {
+    upi: 'UPI',
+    card: 'Card',
+    netbanking: 'Net Banking',
+    cash: 'Cash',
+  }[method] || method
+}

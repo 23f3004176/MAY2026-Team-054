@@ -25,7 +25,7 @@ const methods = [
   { key: 'UPI', icon: 'payment', detail: 'Fastest for monthly dues' },
   { key: 'Card', icon: 'credit', detail: 'Credit or debit card' },
   { key: 'Net Banking', icon: 'bank', detail: 'Bank transfer simulation' },
-  { key: 'Wallet', icon: 'wallet', detail: 'Use wallet balance' },
+  { key: 'Cash', icon: 'cash', detail: 'Record offline payment' },
 ]
 
 function openPayment(id) {
@@ -35,16 +35,19 @@ function openPayment(id) {
   receiptCode.value = ''
 }
 
-function pay() {
+async function pay() {
   if (!selectedDue.value || paymentState.value === 'processing') return
 
   paymentState.value = 'processing'
-  window.setTimeout(() => {
+  try {
     const paidMonth = selectedDue.value.month
-    data.payDue(payingId.value, method.value)
+    await data.payDue(payingId.value, method.value)
     receiptCode.value = `GVH-${paidMonth.replace(/\s+/g, '').toUpperCase()}-${method.value.replace(/\s+/g, '')}`
     paymentState.value = 'done'
-  }, 650)
+  } catch (error) {
+    data.setError('finance', error)
+    paymentState.value = 'idle'
+  }
 }
 
 function closeModal() {
@@ -53,6 +56,8 @@ function closeModal() {
 }
 
 onMounted(() => {
+  data.loadFinance().catch(() => {})
+
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -68,6 +73,11 @@ onMounted(() => {
 <template>
   <div class="payment-page" ref="pageRef">
     <PageHeader title="Maintenance Bills" sub="Pay pending dues and keep receipts ready for society records." />
+
+    <div v-if="data.errors.finance" class="notice-strip" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.finance }}
+    </div>
 
     <section class="payment-hero" data-reveal>
       <div>
