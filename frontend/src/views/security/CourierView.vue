@@ -29,25 +29,35 @@ function openAdd() {
   showAdd.value = true
 }
 
-function add() {
+async function add() {
   touched.value = { company: true, flat: true }
   if (hasErrors.value) return
 
-  data.addCourier({
-    company: form.value.company.trim(),
-    flat: form.value.flat.trim().toUpperCase(),
-  })
-  success.value = `${form.value.company.trim()} package logged and resident notification is ready.`
-  form.value = { company: '', flat: '' }
-  touched.value = { company: false, flat: false }
+  try {
+    await data.addCourier({
+      company: form.value.company.trim(),
+      flat: form.value.flat.trim().toUpperCase(),
+    })
+    success.value = `${form.value.company.trim()} package logged in the backend.`
+    form.value = { company: '', flat: '' }
+    touched.value = { company: false, flat: false }
+  } catch (error) {
+    data.setError('security', error)
+  }
 }
 
-function markCollected(courier) {
-  data.collectCourier(courier.id)
-  collectedNotice.value = `${courier.company} for flat ${courier.flat} was marked collected.`
+async function markCollected(courier) {
+  try {
+    await data.collectCourier(courier.id)
+    collectedNotice.value = `${courier.company} for flat ${courier.flat} was marked collected.`
+  } catch (error) {
+    data.setError('security', error)
+  }
 }
 
 onMounted(() => {
+  data.loadSecurity().catch(() => {})
+
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -70,6 +80,11 @@ onMounted(() => {
         </button>
       </template>
     </PageHeader>
+
+    <div v-if="data.errors.security" class="notice-strip" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.security }}
+    </div>
 
     <section class="courier-panel" data-reveal>
       <div>

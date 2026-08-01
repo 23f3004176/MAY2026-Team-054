@@ -53,6 +53,7 @@ export const useDataStore = defineStore('data', {
       { id: uid(), title: 'Noise complaint — late night', category: 'Other', flat: 'A-0902', status: 'open', priority: 'low', created: '2026-06-29', assignee: null, remarks: '', aiRouted: false },
     ],
     complaintCategories: ['Plumbing', 'Electrical', 'Housekeeping', 'Security', 'Lift', 'Other'],
+    complaintCategoryLookups: [],
 
     // ----- Epic 4: Community -----
     announcements: [
@@ -157,6 +158,49 @@ export const useDataStore = defineStore('data', {
         this.setLoading('finance', false)
       }
     },
+    async loadSecurity() {
+      const auth = useAuthStore()
+      if (![ROLES.RESIDENT, ROLES.SECURITY].includes(auth.role)) return
+      this.setLoading('security', true)
+      this.clearError('security')
+      try {
+        const [passesResult, couriersResult] = await Promise.all([
+          apiRequest('/visitor-passes'),
+          apiRequest('/couriers'),
+        ])
+        const passes = passesResult.data.map(mapVisitorPass)
+        this.visitors = passes
+        if (auth.role === ROLES.RESIDENT) {
+          this.preApprovals = passes.map(mapPreApproval)
+        }
+        this.couriers = couriersResult.data.map(mapCourier)
+      } catch (error) {
+        this.setError('security', error)
+        throw error
+      } finally {
+        this.setLoading('security', false)
+      }
+    },
+    async loadComplaints() {
+      const auth = useAuthStore()
+      if (![ROLES.RESIDENT, ROLES.SECRETARY, ROLES.COMMITTEE].includes(auth.role)) return
+      this.setLoading('complaints', true)
+      this.clearError('complaints')
+      try {
+        const [categoriesResult, complaintsResult] = await Promise.all([
+          apiRequest('/meta/complaint-categories'),
+          apiRequest('/complaints'),
+        ])
+        this.complaintCategoryLookups = categoriesResult.data
+        this.complaintCategories = categoriesResult.data.map((category) => category.name)
+        this.complaints = complaintsResult.data.map(mapComplaint)
+      } catch (error) {
+        this.setError('complaints', error)
+        throw error
+      } finally {
+        this.setLoading('complaints', false)
+      }
+    },
     // Finance
     async addExpense(payload) {
       const category = this.expenseCategories.find((item) => item.name === payload.category)
@@ -197,41 +241,97 @@ export const useDataStore = defineStore('data', {
     },
 
     // Visitors
-    verifyVisitor(id, otp) {
+    async verifyVisitor(id, otp) {
       const v = this.visitors.find((x) => x.id === id)
-      if (v && v.otp === otp) { v.status = 'verified'; return true }
-      return false
+      if (!v) return false
+      try {
+        const result = await apiRequest(`/visitor-passes/${id}/verify-otp`, {
+          method: 'POST',
+          body: { otp_code: otp },
+        })
+        Object.assign(v, mapVisitorPass(result.data))
+        return true
+      } catch (error) {
+        this.setError('security', error)
+        return false
+      }
     },
-    visitorInside(id) { const v = this.visitors.find((x) => x.id === id); if (v) v.status = 'inside' },
-    addVisitor(payload) {
-      this.visitors.unshift({ id: uid(), otp: String(Math.floor(1000 + (this.visitors.length * 137) % 9000)), status: 'awaiting', time: 'Just now', preApproved: false, ...payload })
+    async visitorInside(id) {
+      const v = this.visitors.find((x) => x.id === id)
+      if (!v) return
+      const result = await apiRequest(`/visitor-passes/${id}/mark-inside`, { method: 'PATCH' })
+      Object.assign(v, mapVisitorPass(result.data))
     },
-    addPreApproval(payload) {
-      const code = 'GV-' + (1000 + this.preApprovals.length * 73)
-      this.preApprovals.unshift({ id: uid(), code, recurring: false, ...payload })
+    async addVisitor(payload) {
+      const result = await apiRequest('/visitor-passes/walk-in', {
+        method: 'POST',
+        body: {
+          flat_number: payload.flat,
+          visitor_name: payload.name,
+          purpose: payload.purpose,
+        },
+      })
+      this.visitors.unshift(mapVisitorPass(result.data))
+      return result.data
     },
-    addCourier(payload) { this.couriers.unshift({ id: uid(), status: 'at-gate', time: 'Just now', ...payload }) },
-    collectCourier(id) { const c = this.couriers.find((x) => x.id === id); if (c) c.status = 'collected' },
+    async addPreApproval(payload) {
+      const result = await apiRequest('/visitor-passes', {
+        method: 'POST',
+        body: {
+          visitor_name: payload.name,
+          purpose: payload.purpose,
+          recurring: !!payload.recurring,
+          visit_date: payload.recurring ? undefined : `${payload.validUntil}T10:00:00`,
+          valid_until: payload.recurring ? payload.validUntil : undefined,
+        },
+      })
+      const visitor = mapVisitorPass(result.data)
+      this.visitors.unshift(visitor)
+      this.preApprovals.unshift(mapPreApproval(visitor))
+      return result.data
+    },
+    async addCourier(payload) {
+      const result = await apiRequest('/couriers', {
+        method: 'POST',
+        body: {
+          flat_number: payload.flat,
+          courier_partner: payload.company,
+        },
+      })
+      this.couriers.unshift(mapCourier(result.data))
+      return result.data
+    },
+    async collectCourier(id) {
+      const c = this.couriers.find((x) => x.id === id)
+      if (!c) return
+      const result = await apiRequest(`/couriers/${id}/collect`, { method: 'PATCH' })
+      Object.assign(c, mapCourier(result.data))
+    },
 
     // Complaints
-    addComplaint(payload) {
-      // simulated AI smart routing
-      const routing = {
-        Plumbing: 'FixIt Plumbers', Electrical: 'BrightSpark Electricals',
-        Lift: 'OtisCare', Housekeeping: 'CleanCo', Security: 'SecureForce', Other: null,
-      }
-      this.complaints.unshift({
-        id: uid(), status: 'open', created: today, remarks: '',
-        assignee: routing[payload.category] ?? null, aiRouted: !!routing[payload.category],
-        ...payload,
+    async addComplaint(payload) {
+      const category = this.complaintCategoryLookups.find((item) => item.name === payload.category)
+      if (!category) throw new Error(`Unknown complaint category: ${payload.category}`)
+      const result = await apiRequest('/complaints', {
+        method: 'POST',
+        body: {
+          category_id: category.id,
+          title: payload.title,
+          description: payload.description || '',
+          priority: payload.priority || 'medium',
+        },
       })
+      this.complaints.unshift(mapComplaint(result.data))
+      return result.data
     },
-    updateComplaint(id, { status, remarks, assignee }) {
+    async updateComplaint(id, { status, remarks }) {
       const c = this.complaints.find((x) => x.id === id)
       if (!c) return
-      if (status) c.status = status
-      if (remarks !== undefined) c.remarks = remarks
-      if (assignee !== undefined) c.assignee = assignee
+      const result = await apiRequest(`/complaints/${id}`, {
+        method: 'PATCH',
+        body: { status, remarks },
+      })
+      Object.assign(c, mapComplaint(result.data))
     },
 
     // Community
@@ -297,4 +397,66 @@ function displayPaymentMethod(method) {
     netbanking: 'Net Banking',
     cash: 'Cash',
   }[method] || method
+}
+
+function mapVisitorPass(pass) {
+  const code = pass.otp_code || pass.pass_code || ''
+  return {
+    id: pass.pass_id,
+    name: pass.visitor_name,
+    flat: pass.flat_number,
+    purpose: pass.purpose || 'Personal',
+    otp: code,
+    code,
+    status: pass.status,
+    time: formatDateTime(pass.created_at),
+    preApproved: pass.initiated_by_role !== 'security',
+    recurring: pass.pass_type === 'recurring',
+    validUntil: pass.valid_until,
+  }
+}
+
+function mapPreApproval(pass) {
+  return {
+    id: pass.id,
+    name: pass.name,
+    purpose: pass.purpose,
+    validUntil: pass.validUntil || pass.time,
+    recurring: pass.recurring,
+    code: pass.code || pass.otp || 'Shared after creation',
+  }
+}
+
+function mapCourier(courier) {
+  return {
+    id: courier.courier_id,
+    company: courier.courier_partner,
+    flat: courier.flat_number,
+    status: courier.status,
+    time: formatDateTime(courier.received_at),
+    trackingNumber: courier.tracking_number,
+  }
+}
+
+function mapComplaint(complaint) {
+  return {
+    id: complaint.complaint_id,
+    title: complaint.title,
+    category: complaint.category_name,
+    flat: complaint.flat_number,
+    status: complaint.status,
+    priority: complaint.priority,
+    created: String(complaint.created_at || '').slice(0, 10),
+    assignee: complaint.assigned_vendor,
+    remarks: complaint.latest_remarks || '',
+    aiRouted: !!complaint.ai_routed,
+    description: complaint.description,
+  }
+}
+
+function formatDateTime(value) {
+  if (!value) return 'Just now'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return date.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }

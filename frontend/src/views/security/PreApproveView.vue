@@ -33,22 +33,29 @@ function openAdd() {
   showAdd.value = true
 }
 
-function add() {
+async function add() {
   touched.value = { name: true, validUntil: true }
   if (hasErrors.value) return
 
-  data.addPreApproval({
-    name: form.value.name.trim(),
-    purpose: form.value.purpose,
-    validUntil: form.value.validUntil,
-    recurring: form.value.recurring,
-  })
-  success.value = `${form.value.name.trim()} now has a secure entry pass.`
-  form.value = { name: '', purpose: 'Personal', validUntil: '', recurring: false }
-  touched.value = { name: false, validUntil: false }
+  try {
+    const result = await data.addPreApproval({
+      name: form.value.name.trim(),
+      purpose: form.value.purpose,
+      validUntil: form.value.validUntil,
+      recurring: form.value.recurring,
+    })
+    const code = result.pass_code || result.otp_code
+    success.value = `${form.value.name.trim()} now has a backend entry pass${code ? `: ${code}` : '.'}`
+    form.value = { name: '', purpose: 'Personal', validUntil: '', recurring: false }
+    touched.value = { name: false, validUntil: false }
+  } catch (error) {
+    data.setError('security', error)
+  }
 }
 
 onMounted(() => {
+  data.loadSecurity().catch(() => {})
+
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -71,6 +78,11 @@ onMounted(() => {
         </button>
       </template>
     </PageHeader>
+
+    <div v-if="data.errors.security" class="notice-strip" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.security }}
+    </div>
 
     <section class="pass-summary" data-reveal>
       <div>
