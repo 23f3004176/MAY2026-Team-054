@@ -121,13 +121,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* ===== inputs ===== */
 .field { display: block; margin-bottom: 14px; }
-.field > label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--c-text-soft); margin-bottom: 6px; }
+.field > label,
+.field > span { display: block; font-size: 0.82rem; font-weight: 600; color: var(--c-text-soft); margin-bottom: 6px; }
 .input, .select, .textarea {
   width: 100%; padding: 11px 13px; border: 1px solid var(--c-border);
   border-radius: var(--radius-sm); background: #fff; color: var(--c-text); outline: none;
 }
 .input:focus, .select:focus, .textarea:focus { border-color: var(--c-primary); box-shadow: 0 0 0 3px var(--c-primary-soft); }
 .textarea { resize: vertical; min-height: 90px; }
+.field-error { display: block; margin-top: 6px; color: var(--c-danger); font-size: 0.78rem; font-weight: 700; }
+
+.app-bootstrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.app-bootstrap .card {
+  display: grid;
+  gap: 4px;
+  min-width: min(100%, 320px);
+  text-align: center;
+}
+
+.app-bootstrap span {
+  color: var(--c-text-soft);
+  font-size: 0.9rem;
+}
 
 /* ===== badges / pills ===== */
 .badge {

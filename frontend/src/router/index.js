@@ -44,9 +44,12 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const auth = useAuthStore()
-  if (!to.meta.public && !auth.isAuthenticated) return { name: 'login' }
+  await auth.initialize()
+  if (!to.meta.public && !auth.isAuthenticated) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
   if (to.name === 'login' && auth.isAuthenticated) return { name: 'dashboard' }
   return true
 })

@@ -19,14 +19,15 @@ Run the beat:    celery -A app.celery_app.celery beat --loglevel=info
 from celery import Celery
 from celery.schedules import crontab
 
-from app import create_app
+from app.config import get_config
 
-flask_app = create_app()
+_default_config = get_config()
+_flask_app = None
 
 celery = Celery(
-    flask_app.import_name,
-    broker=flask_app.config["CELERY_BROKER_URL"],
-    backend=flask_app.config["CELERY_RESULT_BACKEND"],
+    "habitia_backend",
+    broker=_default_config.CELERY_BROKER_URL,
+    backend=_default_config.CELERY_RESULT_BACKEND,
 )
 
 celery.conf.update(
@@ -35,7 +36,7 @@ celery.conf.update(
     accept_content=["json"],
     timezone="UTC",
     enable_utc=True,
-    task_always_eager=flask_app.config.get("CELERY_TASK_ALWAYS_EAGER", False),
+    task_always_eager=_default_config.CELERY_TASK_ALWAYS_EAGER,
     beat_schedule={
         "generate-monthly-maintenance-bills": {
             "task": "app.tasks.scheduled_tasks.generate_monthly_maintenance_bills",
@@ -49,13 +50,39 @@ celery.conf.update(
 )
 
 
+def init_celery(app):
+    """Bind Celery to the Flask app currently in use.
+
+    The test suite creates an explicit testing app, so Celery must not keep
+    using the development defaults captured at import time.
+    """
+    global _flask_app
+    _flask_app = app
+    celery.conf.update(
+        broker_url=app.config["CELERY_BROKER_URL"],
+        result_backend=app.config["CELERY_RESULT_BACKEND"],
+        task_always_eager=app.config.get("CELERY_TASK_ALWAYS_EAGER", False),
+    )
+    return celery
+
+
+def _get_flask_app():
+    global _flask_app
+    if _flask_app is None:
+        from app import create_app
+
+        _flask_app = create_app()
+        init_celery(_flask_app)
+    return _flask_app
+
+
 class ContextTask(celery.Task):
     """Every task runs inside a real Flask app context, so it can use
     SQLAlchemy models, current_app.config, etc. exactly like a request
     handler would."""
 
     def __call__(self, *args, **kwargs):
-        with flask_app.app_context():
+        with _get_flask_app().app_context():
             return self.run(*args, **kwargs)
 
 

@@ -37,6 +37,9 @@ def _init_extensions(app: Flask):
     db.init_app(app)
     jwt.init_app(app)
     cors.init_app(app, resources={r"/api/*": {"origins": "*"}})
+    from app.celery_app import init_celery
+
+    init_celery(app)
 
 
 def _register_blueprints(app: Flask):

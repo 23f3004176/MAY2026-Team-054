@@ -1,15 +1,18 @@
-name: Backend CI
+name: Habitia CI
 
 on:
   push:
     branches: ["**"]
     paths:
       - "backend/**"
+      - "frontend/**"
       - ".github/workflows/ci.yml"
   pull_request:
     branches: [main, develop]
     paths:
       - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/ci.yml"
 
 jobs:
   test:
@@ -36,10 +39,31 @@ jobs:
           pip install openapi-spec-validator pyyaml
           python -c "import yaml; from openapi_spec_validator import validate; validate(yaml.safe_load(open('docs/openapi.yaml')))"
 
-      - name: Run tests with coverage
+      - name: Run backend tests
         env:
           APP_ENV: testing
-        run: python -m pytest -v --cov=app --cov-report=term-missing
+        run: python -m pytest -v
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
 
   lint:
     runs-on: ubuntu-latest
