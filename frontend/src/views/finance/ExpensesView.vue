@@ -17,7 +17,9 @@ const touched = ref({})
 
 const categories = computed(() => [
   'All',
-  ...Array.from(new Set(data.expenses.map((expense) => expense.category))).sort(),
+  ...(data.expenseCategories.length
+    ? data.expenseCategories.map((category) => category.name)
+    : Array.from(new Set(data.expenses.map((expense) => expense.category))).sort()),
 ])
 
 const filters = computed(() => [
@@ -69,13 +71,13 @@ function markTouched(field) {
   touched.value[field] = true
 }
 
-function submit() {
+async function submit() {
   touched.value = { title: true, vendor: true, amount: true }
   if (hasErrors.value || saveState.value === 'saving') return
 
   saveState.value = 'saving'
-  window.setTimeout(() => {
-    data.addExpense({
+  try {
+    await data.addExpense({
       ...form.value,
       amount: Number(form.value.amount),
       aiCategorized: false,
@@ -86,10 +88,15 @@ function submit() {
       showAdd.value = false
       resetForm()
     }, 700)
-  }, 450)
+  } catch (error) {
+    saveState.value = 'idle'
+    data.setError('finance', error)
+  }
 }
 
 onMounted(() => {
+  data.loadFinance().catch(() => {})
+
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -112,6 +119,11 @@ onMounted(() => {
         </button>
       </template>
     </PageHeader>
+
+    <div v-if="data.errors.finance" class="notice-strip" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.finance }}
+    </div>
 
     <section class="expense-summary" data-reveal aria-label="Expense review summary">
       <article>
@@ -197,7 +209,7 @@ onMounted(() => {
       <div v-if="saveState === 'saved'" class="save-success" role="status">
         <span><IconSymbol name="success" :size="42" /></span>
         <strong>Expense recorded</strong>
-        <p>The finance list has been updated with the new mock entry.</p>
+        <p>The finance list has been updated from the backend.</p>
       </div>
 
       <form v-else class="expense-form" @submit.prevent="submit">

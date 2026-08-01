@@ -201,6 +201,8 @@ function statusLabel(status) {
 }
 
 onMounted(() => {
+  data.loadFinance().catch(() => {})
+
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(dashboardRef.value?.querySelectorAll('[data-reveal]') || [], {

@@ -22,6 +22,8 @@ const recentExpenses = computed(() => data.expenses.slice(0, 5))
 const paidFlats = computed(() => Math.max(data.society.occupied - data.collectionStats.defaulters, 0))
 
 onMounted(() => {
+  data.loadFinance().catch(() => {})
+
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   gsap.from(pageRef.value?.querySelectorAll('[data-reveal]') || [], {
@@ -47,6 +49,11 @@ onMounted(() => {
         </router-link>
       </template>
     </PageHeader>
+
+    <div v-if="data.errors.finance" class="notice-strip" role="alert" data-reveal>
+      <IconSymbol name="error" :size="18" />
+      {{ data.errors.finance }}
+    </div>
 
     <section class="finance-hero" data-reveal>
       <div>
@@ -95,13 +102,13 @@ onMounted(() => {
       <article class="card category-panel">
         <div class="panel-head">
           <div>
-            <h3>Expenses by category</h3>
+        <h3>Expenses by category</h3>
             <p>Largest categories stay first so treasury can review spend movement quickly.</p>
           </div>
           <span class="badge badge-info">{{ categories.length }} categories</span>
         </div>
 
-        <div class="category-list">
+        <div v-if="categories.length" class="category-list">
           <div v-for="category in categories" :key="category.category" class="category-row">
             <div class="row-between">
               <span>{{ category.category }}</span>
@@ -118,6 +125,11 @@ onMounted(() => {
               <span :style="{ width: `${Math.max(8, (category.amount / maxCategory) * 100)}%` }"></span>
             </div>
           </div>
+        </div>
+        <div v-else class="empty-state">
+          <IconSymbol name="expense" :size="28" />
+          <strong>No expenses recorded</strong>
+          <span>Categories will appear once expenses are loaded from the backend.</span>
         </div>
       </article>
 
@@ -149,7 +161,7 @@ onMounted(() => {
             <span class="review-icon"><IconSymbol name="assistant" :size="18" /></span>
             <div>
               <strong>{{ data.expenses.filter((expense) => expense.aiCategorized).length }}/{{ data.expenses.length }} AI categorized</strong>
-              <small>Mock classifier tagged most expense entries.</small>
+              <small>Backend entries marked as AI categorized appear here.</small>
             </div>
           </article>
         </div>
@@ -168,7 +180,7 @@ onMounted(() => {
         </router-link>
       </div>
 
-      <ul class="list">
+      <ul v-if="recentExpenses.length" class="list">
         <li v-for="expense in recentExpenses" :key="expense.id" class="list-row expense-row">
           <span class="icon-circle"><IconSymbol name="expense" :size="21" /></span>
           <div class="grow expense-copy">
@@ -188,6 +200,11 @@ onMounted(() => {
           </div>
         </li>
       </ul>
+      <div v-else class="empty-state">
+        <IconSymbol name="expense" :size="28" />
+        <strong>No recent expenses</strong>
+        <span>Add the first backend expense from the expense desk.</span>
+      </div>
     </section>
   </div>
 </template>
