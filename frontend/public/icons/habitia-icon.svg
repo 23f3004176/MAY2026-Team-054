@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Habitia app icon</title>
+  <rect width="512" height="512" rx="112" fill="#4f46e5"/>
+  <path d="M104 253.6 256 124l152 129.6v149.1c0 25-20.3 45.3-45.3 45.3H149.3c-25 0-45.3-20.3-45.3-45.3z" fill="#f8fafc"/>
+  <path d="M200 448V321.8h112V448z" fill="#c7d2fe"/>
+  <path d="M256 124 104 253.6v55.1l152-129.6 152 129.6v-55.1z" fill="#e0e7ff"/>
+  <circle cx="374" cy="144" r="50" fill="#14b8a6"/>
+  <path d="M350 144.5 367.5 162 400 123" fill="none" stroke="#f8fafc" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

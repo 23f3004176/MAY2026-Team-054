@@ -5,6 +5,7 @@ import router from './router'
 import './assets/styles.css'
 import { configureApi } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+import { registerSW } from 'virtual:pwa-register'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -21,3 +22,5 @@ configureApi({
 
 app.use(router)
 app.mount('#app')
+
+registerSW({ immediate: true })
