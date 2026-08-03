@@ -9,6 +9,7 @@ A mobile-first, responsive Vue 3 single-page application implementing the Habiti
 - **Vue Router 4** — role-guarded routes, lazy-loaded views
 - **Pinia** — auth/session state + backend-backed view adapters
 - **Vite 6** — dev server & build
+- **vite-plugin-pwa** — generated manifest, service worker, install metadata, and offline fallback
 - **@lucide/vue** — consistent product icons
 - **GSAP** — restrained motion for role entry and later stateful flows
 - Plain CSS with design tokens (no UI framework) — mobile-first, then PC.
@@ -38,6 +39,29 @@ npm run build    # production build → dist/
 npm run preview  # preview the build
 npm run test:e2e # Playwright smoke tests on port 5174; requires backend + seeded DB
 ```
+
+## PWA support
+
+Production builds are installable as a Progressive Web App:
+
+- `vite-plugin-pwa` emits `manifest.webmanifest` and `sw.js` during `npm run build`.
+- The manifest uses Habitia name/description metadata, standalone display mode,
+  theme/background colors, and 192×192 / 512×512 PNG icons from `public/icons/`.
+- Static JS/CSS/HTML/icon assets are precached; images/fonts use a cache-first
+  runtime strategy, while scripts/styles use stale-while-revalidate.
+- `public/offline.html` is the fallback for offline navigation after the first
+  successful visit.
+
+To verify locally:
+
+```bash
+npm run build
+npm run preview
+```
+
+Open the preview URL in Chrome or Edge, then check DevTools → Application for
+the manifest, service worker, cached assets, and installability. Toggle
+offline mode in DevTools and reload a route to confirm the offline fallback.
 
 Seeded reviewers can click a demo card to fill the login form, then submit real backend credentials. All seeded accounts use password `Habitia@123`:
 

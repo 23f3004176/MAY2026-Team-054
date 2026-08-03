@@ -20,6 +20,7 @@ Canonical V1 stack:
 
 - Vue 3
 - Vite
+- Vite PWA plugin
 - Pinia
 - Vue Router
 - Tokenized CSS
@@ -136,6 +137,15 @@ npm run build
 ```
 
 `VITE_API_BASE_URL` defaults to `http://127.0.0.1:5001/api/v1`.
+
+PWA behavior:
+
+- Production builds generate `manifest.webmanifest`, `sw.js`, and Workbox
+  precache assets through `vite-plugin-pwa`.
+- App icons and the offline fallback live in `frontend/public/`.
+- Use `npm run build && npm run preview` from `frontend/`, then inspect Chrome
+  or Edge DevTools → Application to verify installability, manifest metadata,
+  service worker registration, and offline navigation.
 
 AI behavior:
 
