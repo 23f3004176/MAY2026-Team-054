@@ -13,6 +13,27 @@ from app.extensions import db
 from app.seed import run_seed
 
 
+def _patch_celery_eager():
+    """Force the Celery instance (created at import time by celery_app.py
+    with the *development* config) to run tasks synchronously in-process.
+    Without this, any service calling `some_task.delay(...)` tries to
+    connect to Redis, which may not be running — especially on Windows
+    or in CI without docker-compose."""
+    try:
+        from app.celery_app import celery
+        celery.conf.update(
+            task_always_eager=True,
+            task_eager_propagates=True,
+            broker_url="memory://",
+            result_backend="cache+memory://",
+        )
+    except Exception:
+        pass  # celery_app hasn't been imported yet — no-op
+
+
+_patch_celery_eager()
+
+
 @pytest.fixture()
 def app():
     application = create_app("testing")

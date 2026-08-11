@@ -30,23 +30,56 @@ CATEGORY_TO_SERVICE_TYPE = {
 }
 
 
+import json
+from app.services import ai_client
+
 def auto_assign(complaint) -> ComplaintAssignment | None:
-    """Best-effort rule-based vendor assignment. Returns None (and leaves the
-    complaint unassigned) if the category has no mapped vendor, or no vendor
-    of that service_type is on file yet — a human can still assign manually
-    via the Story 3.2 update endpoint."""
+    """Uses an LLM to select the best vendor, falling back to rule-based
+    routing if the AI service is unavailable or errors out."""
     category_name = complaint.category.name if complaint.category else None
-    service_type = CATEGORY_TO_SERVICE_TYPE.get(category_name)
-    if not service_type:
+    
+    vendors = Vendor.query.all()
+    if not vendors:
         return None
 
-    vendor = Vendor.query.filter_by(service_type=service_type).first()
-    if not vendor:
+    vendor_list = [
+        {"vendor_id": v.vendor_id, "company_name": v.company_name, "service_type": v.service_type}
+        for v in vendors
+    ]
+
+    prompt = (
+        f"A new resident complaint has been filed.\n"
+        f"Category: {category_name}\n"
+        f"Title: {complaint.title}\n"
+        f"Description: {complaint.description or 'None'}\n\n"
+        f"Here are the available vendors:\n{json.dumps(vendor_list)}\n\n"
+        f"Select the best vendor for this complaint based on the service_type. "
+        f"Respond ONLY with a valid JSON object of the form: {{\"vendor_id\": int_or_null}}. "
+        f"If no vendor is suitable, return {{\"vendor_id\": null}}."
+    )
+
+    vendor_id = None
+    try:
+        raw_response = ai_client.generate_text(prompt=prompt, max_output_tokens=100, feature="routing")
+        import re
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_response.strip(), flags=re.MULTILINE).strip()
+        result = json.loads(cleaned)
+        vendor_id = result.get("vendor_id")
+    except Exception:
+        pass  # Fallback to rule-based
+
+    if not vendor_id:
+        service_type = CATEGORY_TO_SERVICE_TYPE.get(category_name)
+        if service_type:
+            v = Vendor.query.filter_by(service_type=service_type).first()
+            vendor_id = v.vendor_id if v else None
+
+    if not vendor_id:
         return None
 
     assignment = ComplaintAssignment(
         complaint_id=complaint.complaint_id,
-        assigned_vendor_id=vendor.vendor_id,
+        assigned_vendor_id=vendor_id,
         assigned_by_user=None,  # None == system/AI-routed, distinguishes from a manual secretary assignment
         assigned_at=utcnow(),
     )

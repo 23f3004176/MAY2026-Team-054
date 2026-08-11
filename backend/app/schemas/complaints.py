@@ -19,3 +19,10 @@ class ComplaintUpdateSchema(Schema):
         required=True, validate=validate.OneOf(["open", "in-progress", "resolved"])
     )
     remarks = fields.String(required=True, validate=validate.Length(min=3, max=1000))
+
+
+class ComplaintReassignSchema(Schema):
+    """Story 3.x — Secretary manually reassigns a complaint to a specific vendor."""
+
+    vendor_id = fields.Integer(required=True)
+    remarks = fields.String(required=False, allow_none=True, validate=validate.Length(max=1000))

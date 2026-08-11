@@ -56,6 +56,25 @@ def _register_blueprints(app: Flask):
     app.register_blueprint(onboarding.bp)
     app.register_blueprint(vendors.bp)
 
+    from flask_swagger_ui import get_swaggerui_blueprint
+    import os
+    from flask import send_from_directory
+
+    SWAGGER_URL = '/api/docs'
+    API_URL = '/api/docs/openapi.yaml'
+    
+    swaggerui_blueprint = get_swaggerui_blueprint(
+        SWAGGER_URL,
+        API_URL,
+        config={'app_name': "Habitia API"}
+    )
+    app.register_blueprint(swaggerui_blueprint, url_prefix=SWAGGER_URL)
+
+    @app.route(API_URL)
+    def send_openapi():
+        docs_dir = os.path.join(os.path.dirname(app.root_path), 'docs')
+        return send_from_directory(docs_dir, 'openapi.yaml')
+
 
 def _register_jwt_callbacks(app: Flask):
     """Make Flask-JWT-Extended's own error responses (expired/invalid/missing

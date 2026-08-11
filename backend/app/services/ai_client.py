@@ -38,11 +38,12 @@ def _endpoint() -> str:
     return f"{_API_BASE}/{model}:generateContent"
 
 
-def _post(payload: dict) -> dict:
-    api_key = current_app.config.get("GEMINI_API_KEY")
+def _post(payload: dict, feature: str = "default") -> dict:
+    key_env = f"GEMINI_API_KEY_{feature.upper()}"
+    api_key = current_app.config.get(key_env) or current_app.config.get("GEMINI_API_KEY")
     if not api_key:
         raise AIServiceUnavailableError(
-            "AI features require GEMINI_API_KEY to be configured (see .env.example). "
+            f"AI features require {key_env} or GEMINI_API_KEY to be configured (see .env.example). "
             "Get a free key with no credit card at https://aistudio.google.com."
         )
 
@@ -85,7 +86,7 @@ def _extract_text(response_json: dict) -> str:
 
 
 def generate_text(prompt: str, system_instruction: str | None = None, temperature: float = 0.4,
-                   max_output_tokens: int = 1024) -> str:
+                   max_output_tokens: int = 1024, feature: str = "default") -> str:
     """Plain text generation — used by the chatbot and the reports/MoM endpoints."""
     payload = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -94,11 +95,12 @@ def generate_text(prompt: str, system_instruction: str | None = None, temperatur
     if system_instruction:
         payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
-    return _extract_text(_post(payload))
+    return _extract_text(_post(payload, feature=feature))
 
 
 def generate_from_image(image_bytes: bytes, mime_type: str, prompt: str,
-                         system_instruction: str | None = None, max_output_tokens: int = 1024) -> str:
+                         system_instruction: str | None = None, max_output_tokens: int = 1024,
+                         feature: str = "default") -> str:
     """Vision generation — used by the receipt scanner. `mime_type` must be
     one Gemini accepts (image/jpeg, image/png, image/webp, ...)."""
     encoded = base64.b64encode(image_bytes).decode("ascii")
@@ -117,4 +119,4 @@ def generate_from_image(image_bytes: bytes, mime_type: str, prompt: str,
     if system_instruction:
         payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
-    return _extract_text(_post(payload))
+    return _extract_text(_post(payload, feature=feature))

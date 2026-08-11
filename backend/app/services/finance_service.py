@@ -120,7 +120,6 @@ def list_bills_for_resident(resident_id: int):
     return (
         MaintenanceBill.query.filter_by(resident_id=resident_id)
         .order_by(MaintenanceBill.due_date.desc())
-        .all()
     )
 
 
@@ -130,7 +129,13 @@ def list_all_bills(status: str | None = None):
     query = MaintenanceBill.query.order_by(MaintenanceBill.bill_month.desc())
     if status is not None:
         query = query.filter(MaintenanceBill.status == status)
-    return query.all()
+    return query
+
+
+def get_ledger_balance() -> float:
+    collected = db.session.query(func.coalesce(func.sum(Payment.amount_paid), 0)).scalar()
+    expenses = db.session.query(func.coalesce(func.sum(Expense.amount), 0)).scalar()
+    return float(collected) - float(expenses)
 
 
 def pay_bill(bill_id: int, resident_id: int, data: dict) -> Payment:
