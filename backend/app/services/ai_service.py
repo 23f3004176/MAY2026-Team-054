@@ -66,7 +66,9 @@ def chat(message: str, user) -> str:
         "Keep answers under 4 sentences.\n\nFacts:\n" + "\n".join(f"- {line}" for line in context_lines)
     )
 
-    return ai_client.generate_text(prompt=message, system_instruction=system_instruction, max_output_tokens=300)
+    return ai_client.generate_text(
+        prompt=message, system_instruction=system_instruction, max_output_tokens=300, feature="chat"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -113,7 +115,9 @@ def scan_receipt(file_storage) -> dict:
         "If a field truly cannot be determined, use null for it. Never invent an amount."
     )
 
-    raw_text = ai_client.generate_from_image(image_bytes=image_bytes, mime_type=mime_type, prompt=prompt)
+    raw_text = ai_client.generate_from_image(
+        image_bytes=image_bytes, mime_type=mime_type, prompt=prompt, feature="receipt"
+    )
     extracted = _parse_json_loose(raw_text)
 
     # Best-effort normalisation so a treasurer reviewing this can paste it
@@ -157,6 +161,8 @@ def _linear_regression_forecast(values: list[float], periods_ahead: int) -> list
 
 
 def forecast_finance(periods_ahead: int = 3) -> dict:
+    from app.services import finance_service
+
     expense_rows = [(e.expense_date, e.amount) for e in Expense.query.all()]
     payment_rows = [(p.payment_date.date(), p.amount_paid) for p in Payment.query.all()]
 
@@ -170,6 +176,13 @@ def forecast_finance(periods_ahead: int = 3) -> dict:
     projected_expenses = _linear_regression_forecast(expense_series, periods_ahead)
     projected_collections = _linear_regression_forecast(collection_series, periods_ahead)
 
+    opening_balance = finance_service.get_ledger_balance()
+    projected_balances = []
+    current_balance = opening_balance
+    for p_exp, p_col in zip(projected_expenses, projected_collections):
+        current_balance = current_balance + p_col - p_exp
+        projected_balances.append(round(current_balance, 2))
+
     # Label future months as "M+1", "M+2", ... rather than guessing calendar
     # months from string keys — avoids date-math edge cases for a display label.
     future_labels = [f"+{i + 1}mo" for i in range(periods_ahead)]
@@ -180,8 +193,10 @@ def forecast_finance(periods_ahead: int = 3) -> dict:
         "historical_expenses": expense_series,
         "historical_collections": collection_series,
         "projected_labels": future_labels,
+        "opening_balance": opening_balance,
         "projected_expenses": projected_expenses,
         "projected_collections": projected_collections,
+        "projected_balances": projected_balances,
         "note": (
             None if len(months) >= 2
             else "Fewer than 2 months of historical data — projection is a flat repeat of the latest value, not a trend fit."
@@ -201,7 +216,7 @@ def financial_summary() -> str:
         "housing society, based on these real figures. Do not invent any numbers not given below. "
         f"Data: {json.dumps(dashboard)}"
     )
-    return ai_client.generate_text(prompt=prompt, max_output_tokens=400)
+    return ai_client.generate_text(prompt=prompt, max_output_tokens=400, feature="reports")
 
 
 def generate_mom(notes: str) -> dict:
@@ -215,5 +230,5 @@ def generate_mom(notes: str) -> dict:
         "Base this entirely on the notes given — do not invent decisions, owners, or attendees not mentioned.\n\n"
         f"Notes:\n{notes}"
     )
-    raw_text = ai_client.generate_text(prompt=prompt, max_output_tokens=800)
+    raw_text = ai_client.generate_text(prompt=prompt, max_output_tokens=800, feature="reports")
     return _parse_json_loose(raw_text)

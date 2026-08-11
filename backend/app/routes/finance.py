@@ -66,17 +66,23 @@ def finance_dashboard():
 @bp.route("/bills/my", methods=["GET"])
 @roles_required("resident")
 def my_bills():
+    page = request.args.get("page", default=1, type=int)
+    per_page = request.args.get("per_page", default=20, type=int)
     profile = get_resident_profile_or_404(current_user_id())
-    bills = finance_service.list_bills_for_resident(profile.resident_id)
-    return ok(data=[b.to_dict() for b in bills])
+    query = finance_service.list_bills_for_resident(profile.resident_id)
+    items, meta = paginate_query(query, page, per_page)
+    return ok(data=[b.to_dict() for b in items], meta=meta)
 
 
 @bp.route("/bills", methods=["GET"])
 @roles_required("treasurer", "secretary", "committee")
 def list_all_bills():
     status = request.args.get("status")
-    bills = finance_service.list_all_bills(status=status)
-    return ok(data=[b.to_dict() for b in bills])
+    page = request.args.get("page", default=1, type=int)
+    per_page = request.args.get("per_page", default=20, type=int)
+    query = finance_service.list_all_bills(status=status)
+    items, meta = paginate_query(query, page, per_page)
+    return ok(data=[b.to_dict() for b in items], meta=meta)
 
 
 @bp.route("/bills/generate", methods=["POST"])

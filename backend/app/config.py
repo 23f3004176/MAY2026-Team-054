@@ -42,6 +42,10 @@ class BaseConfig:
     # everything else with the AI endpoints returning a clean 503 instead of
     # crashing.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+    GEMINI_API_KEY_CHAT = os.environ.get("GEMINI_API_KEY_CHAT", "")
+    GEMINI_API_KEY_RECEIPT = os.environ.get("GEMINI_API_KEY_RECEIPT", "")
+    GEMINI_API_KEY_ROUTING = os.environ.get("GEMINI_API_KEY_ROUTING", "")
+    GEMINI_API_KEY_REPORTS = os.environ.get("GEMINI_API_KEY_REPORTS", "")
     GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
     GEMINI_TIMEOUT_SECONDS = int(os.environ.get("GEMINI_TIMEOUT_SECONDS", "30"))
     MAX_RECEIPT_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB

@@ -6,7 +6,7 @@ Story 3.2 Complaint Resolution   -> update_complaint()
 Story 3.3 Complaint Tracking     -> list_complaints(), get_complaint()
 """
 from app.extensions import db
-from app.models import Complaint, ComplaintCategory, ComplaintUpdate
+from app.models import Complaint, ComplaintCategory, ComplaintUpdate, ComplaintAssignment, Vendor
 from app.services import routing_service
 from app.utils.errors import NotFoundError, ValidationApiError
 
@@ -75,4 +75,51 @@ def update_complaint(complaint_id: int, updated_by_user_id: int, data: dict) -> 
     )
     db.session.add(update_entry)
     db.session.commit()
+    return complaint
+
+
+def reassign_complaint(complaint_id: int, updated_by_user_id: int, data: dict) -> Complaint:
+    complaint = Complaint.query.get(complaint_id)
+    if not complaint:
+        raise NotFoundError(f"No complaint with id {complaint_id}.")
+
+    vendor_id = data["vendor_id"]
+    vendor = Vendor.query.get(vendor_id)
+    if not vendor:
+        raise ValidationApiError(
+            "Unknown vendor.", details={"vendor_id": f"No vendor with id {vendor_id}."}
+        )
+
+    # Update or create assignment
+    if complaint.assignment:
+        complaint.assignment.assigned_vendor_id = vendor_id
+        complaint.assignment.assigned_by_user = updated_by_user_id
+        complaint.assignment.assigned_at = db.func.now()
+    else:
+        assignment = ComplaintAssignment(
+            complaint_id=complaint.complaint_id,
+            assigned_vendor_id=vendor_id,
+            assigned_by_user=updated_by_user_id
+        )
+        db.session.add(assignment)
+
+    # Add a remark/update trace for the reassignment
+    remarks = data.get("remarks")
+    if not remarks:
+        remarks = f"Manually reassigned to vendor: {vendor.company_name}"
+    
+    update_entry = ComplaintUpdate(
+        complaint_id=complaint.complaint_id,
+        updated_by=updated_by_user_id,
+        remarks=remarks,
+        status_after_update=complaint.status,
+    )
+    db.session.add(update_entry)
+    db.session.commit()
+
+    from app.tasks.email_tasks import notify_complaint_assigned
+    notify_complaint_assigned.delay(
+        vendor.company_name, complaint.title, complaint.complaint_id, vendor.email
+    )
+
     return complaint

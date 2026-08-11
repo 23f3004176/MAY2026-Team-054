@@ -16,6 +16,10 @@ redis==8.0.1
 gunicorn==26.0.0
 psycopg2-binary==2.9.12
 
+# API Documentation (Milestone 3)
+flask-swagger-ui==4.11.1
+PyYAML==6.0.3
+
 # Testing
 pytest==9.1.1
 pytest-cov==7.1.0
