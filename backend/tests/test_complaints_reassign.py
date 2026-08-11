@@ -12,7 +12,7 @@ def test_secretary_can_reassign_complaint(client, secretary_headers):
     body = resp.get_json()
 
     assert resp.status_code == 200
-    assert body["data"]["assigned_vendor"] == "Sparky Electrical"
+    assert body["data"]["assigned_vendor"] == "BrightSpark Electricals"
     assert body["data"]["ai_routed"] is False
     assert body["data"]["latest_remarks"] == "Reassigned due to unavailability"
 
