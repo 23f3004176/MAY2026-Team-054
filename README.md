@@ -1,165 +1,241 @@
-# Habitia — AI-Powered Residential Society Management Platform
+<div align="center">
 
-**Team:** CosTan  
-**Team Code:** Team-054  
-**Program:** IITM Online BS Degree Program  
-**Repository:** `MAY2026-Team-054`
+<img src="frontend/public/icons/habitia-icon.svg" width="72" alt="Habitia logo" />
 
-Habitia is a role-aware residential society management platform. It brings
-society administration, finance, gate security, complaints, community
-communication, operations, and AI assistance into one clean product experience.
+# Habitia
 
-The project is now wired as a backend-backed Vue + Flask application. The
-frontend still preserves the original polished role-aware UX, but auth,
-finance, security, complaints, community, operations, onboarding, and AI flows
-call the Flask JWT API.
+**AI-powered residential society management, for every role that keeps a society running.**
 
-## Current Frontend Direction
+[![CI](https://github.com/23f3004176/MAY2026-Team-054/actions/workflows/ci.yml/badge.svg)](https://github.com/23f3004176/MAY2026-Team-054/actions/workflows/ci.yml)
+[![Backend Tests](https://img.shields.io/badge/backend%20tests-205%20passing-brightgreen)](backend/docs/pytest_run_output.txt)
+[![Coverage](https://img.shields.io/badge/coverage-94%25-brightgreen)](backend/docs/pytest_run_output.txt)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Vue 3](https://img.shields.io/badge/frontend-Vue%203-42b883)](frontend)
+[![Flask 3](https://img.shields.io/badge/backend-Flask%203-000000)](backend)
 
-Canonical V1 stack:
+[Live demo accounts](#demo-accounts) · [Quick start](#quick-start) · [API docs](#api-documentation) · [Screenshots](#screenshots)
 
-- Vue 3
-- Vite
-- Vite PWA plugin
-- Pinia
-- Vue Router
-- Tokenized CSS
-- Lucide Vue icons
-- Optional Vue-safe GSAP / Reactbits-inspired motion
+</div>
 
-Reference only:
+---
 
-- The React/TanStack/shadcn prototype branch is useful for visual ideas.
-- Reactbits can inspire micro-interactions, but the V1 app remains Vue.
-- React-only components should not be pasted into the Vue frontend.
+## Overview
 
-## Roles
+Habitia replaces the spreadsheets, WhatsApp groups, and paper registers that most residential societies run on with a single role-aware platform. One backend, five role-scoped experiences — **Resident, Society Secretary, Treasurer, Security Guard, and Committee Member** — each with the dashboard and workflows that role actually needs, nothing more.
 
-Habitia supports five demo roles:
+It's a full-stack build: a **Vue 3** single-page app talks to a **Flask REST API** backed by **PostgreSQL**, with **Redis + Celery** handling background email and scheduled jobs, and **Google Gemini** powering the optional AI features. Every AI-dependent route degrades cleanly instead of breaking when no API key is configured, so the rest of the product is never held hostage by a third-party quota.
 
-| Role | Main Workflows |
+Built by **Team 054 (CosTan)** for the IITM BS in Data Science & Applications Software Engineering course.
+
+## Features
+
+| Epic | What it covers |
 | --- | --- |
-| Resident | Pay dues, pre-approve visitors, raise complaints, read notices, vote in polls, use AI assistant |
-| Society Secretary | Manage announcements, complaints, staff, utility readings, work progress, reports |
-| Treasurer | Track collections, record expenses, scan receipts, forecast cash flow, generate reports |
-| Security Guard | Verify visitor OTPs, allow entry, log walk-ins, manage couriers |
-| Committee Member | Review finances, polls, work progress, forecasts, reports |
+| **Finance** | Maintenance bills, online payments, expense records, treasury ledger, financial dashboard |
+| **Security** | OTP-verified visitor entry, visitor pre-approval, walk-in logging, courier handoff tracking |
+| **Complaints** | Raise, track, resolve, reassign — with rule-based smart routing to the right vendor |
+| **Community** | Announcements, a document repository, and polls with live voting |
+| **Operations** | Staff attendance, utility meter readings, maintenance work-progress tracking |
+| **AI-powered** | Chat assistant, receipt scanner, cash-flow forecasting, auto-generated financial reports & meeting minutes |
+| **Onboarding** | Society setup, real flat/user provisioning, and role-based account bootstrapping (no hardcoded demo data required to go live) |
 
-## Demo Login Behavior
+Five roles, one codebase, RBAC enforced end-to-end — every route on the backend checks role before it checks anything else.
 
-The app uses real email/password login against `/api/v1/auth/login`. The login
-screen shows seeded demo cards for reviewer convenience; clicking a card fills
-the form, but submit still calls the backend.
+## Screenshots
 
-All seeded accounts use password `Habitia@123`:
+<table>
+<tr>
+<td><img src="docs/screenshots/00-login.png" width="280" alt="Login screen" /><br/><sub>Login</sub></td>
+<td><img src="docs/screenshots/01-resident-dashboard.png" width="280" alt="Resident dashboard" /><br/><sub>Resident dashboard</sub></td>
+<td><img src="docs/screenshots/10-secretary-finance.png" width="280" alt="Secretary finance view" /><br/><sub>Secretary — finance</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/22-security-visitor-gate.png" width="280" alt="Security visitor gate" /><br/><sub>Security — visitor gate</sub></td>
+<td><img src="docs/screenshots/08-resident-ai-chatbot.png" width="280" alt="AI chatbot" /><br/><sub>AI assistant</sub></td>
+<td><img src="docs/screenshots/20-treasurer-ai-forecast.png" width="280" alt="AI cash forecast" /><br/><sub>AI cash forecast</sub></td>
+</tr>
+</table>
 
-| Email | Role |
+More in [`docs/screenshots/`](docs/screenshots) — 27 screens across all five roles.
+
+## Tech stack
+
+| Layer | Choices |
 | --- | --- |
-| `resident@habitia.test` | Resident |
-| `secretary@habitia.test` | Society Secretary |
-| `treasurer@habitia.test` | Treasurer |
-| `security@habitia.test` | Security Guard |
-| `committee@habitia.test` | Committee Member |
+| **Frontend** | Vue 3 (`<script setup>`), Vue Router, Pinia, Vite 6, vite-plugin-pwa, GSAP, Lucide icons |
+| **Backend** | Flask 3, Flask-SQLAlchemy, Flask-JWT-Extended, marshmallow, gunicorn |
+| **Data & jobs** | PostgreSQL (SQLite for local dev/tests), Redis, Celery (worker + beat) |
+| **AI** | Google Gemini (chat, receipt OCR, report/MoM generation) — feature-partitioned API keys, graceful 503 when unset |
+| **Testing** | pytest + pytest-cov (backend), Playwright (frontend e2e smoke) |
+| **CI** | GitHub Actions — backend tests, OpenAPI spec validation, frontend build, ruff lint |
 
-## Feature Scope
+## Architecture
 
-| Epic | Scope |
-| --- | --- |
-| Finance | Expense records, financial dashboard, online maintenance payment demo |
-| Security | OTP visitor verification, visitor pre-approval, courier tracking |
-| Complaints | Raise, resolve, route, and track complaints |
-| Community | Announcements, documents, polls, and voting |
-| Operations | Staff attendance, utility meters, maintenance work progress |
-| AI | Chatbot, receipt scanner, cash forecast, reports, MoM summary, smart routing demo |
+```mermaid
+flowchart LR
+    subgraph Client
+        A[Vue 3 SPA<br/>Pinia + Vue Router]
+    end
+    subgraph API["Flask REST API (JWT + RBAC)"]
+        B[10 blueprints<br/>auth · finance · security · complaints<br/>community · operations · onboarding · ai · vendors · meta]
+    end
+    C[(PostgreSQL)]
+    D[(Redis)]
+    E[Celery worker + beat]
+    F[Google Gemini API]
 
-## Release Evidence
-
-- Final release notes: [docs/release-notes.md](docs/release-notes.md)
-- Screenshot index: [docs/screenshots/README.md](docs/screenshots/README.md)
-- Responsive/accessibility QA: [docs/responsive-accessibility-checklist.md](docs/responsive-accessibility-checklist.md)
-
-## Branches In Use
-
-Existing useful branches:
-
-- `main`: integration branch.
-- `prototype/lovable-react`: React/TanStack prototype for design reference only.
-- `security-visitor-workflows`: visitor, pre-approval, and courier workflows.
-- `complaint-management`: complaint creation, routing, and status management.
-- `community-hub`: announcements, documents, polls, and voting.
-- `operations-management`: staff, utility, and work-progress flows.
-- `ai-demo-flows`: assistant, receipt, forecast, reports, and MoM simulation.
-- `motion-polish`: route, modal, status, and reduced-motion polish.
-- `responsive-accessibility-qa`: responsive and accessibility fixes plus QA proof.
-- `release-screenshots-report`: screenshot inventory and release notes.
-
-## Build History Policy
-
-The repo should have many meaningful commits and branches, but the history must
-remain truthful. We will not fabricate or backdate Git commits. Timeline intent
-belongs in the sprint docs, Gantt chart, Scrum notes, issues, and reports; Git
-commits should represent real work performed on the branch.
-
-Commit style examples:
-
-- `docs: capture Habitia product context`
-- `docs: define Habitia frontend design system`
-- `feat: add Vue frontend baseline`
-- `ui: add Habitia design tokens`
-- `ui: replace emoji navigation icons`
-- `feat: polish resident payment flow`
-- `qa: verify role navigation`
-
-## Local Development
-
-Run the backend on `5001`, then the frontend on `5173`.
-
-Backend:
-
-```bash
-cd backend
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-PORT=5001 flask --app run seed
-PORT=5001 python run.py
+    A -- HTTPS / JSON --> B
+    B --> C
+    B --> D
+    D --> E
+    E -- email / scheduled jobs --> B
+    B -. optional, feature-gated .-> F
 ```
 
-Frontend:
+Each backend route is thin by design: parse the request → hand off to a service module → return a standard success/error envelope. Business logic lives in `app/services/`, so it's unit-testable without a request context.
 
+## Demo accounts
+
+Every seeded account shares the password **`Habitia@123`**.
+
+| Role | Email | Try |
+| --- | --- | --- |
+| Resident | `resident@habitia.test` | Pay dues, pre-approve a visitor, raise a complaint, vote in a poll |
+| Society Secretary | `secretary@habitia.test` | Post an announcement, manage staff, review complaints, generate a report |
+| Treasurer | `treasurer@habitia.test` | Scan a receipt, log an expense, run a cash-flow forecast |
+| Security Guard | `security@habitia.test` | Verify a visitor OTP, log a walk-in, hand off a courier |
+| Committee Member | `committee@habitia.test` | Review finances, forecasts, and open polls |
+
+## Quick start
+
+### Docker (recommended)
+
+Spins up the frontend, backend, Postgres, Redis, and both Celery processes in one command.
+
+```bash
+git clone https://github.com/23f3004176/MAY2026-Team-054.git
+cd MAY2026-Team-054/backend
+cp .env.example .env        # optional: add a free Gemini key for AI features
+
+cd ..
+docker-compose -f backend/docker-compose.yml up --build -d
+```
+
+| Service | URL |
+| --- | --- |
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:5000/api/v1 |
+| Swagger UI | http://localhost:5000/api/docs |
+
+> The Docker Compose frontend service runs Vite's dev server (hot reload, convenient for local evaluation) rather than a production static build — see [Production readiness](#production-readiness--honest-assessment) below before deploying it as-is.
+
+### Manual setup
+
+**Backend**
+```bash
+cd backend
+python3 -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env
+flask --app run seed        # creates + seeds the database with demo data
+python run.py                # → http://localhost:5000
+```
+
+**Frontend** (in a second terminal)
 ```bash
 cd frontend
 npm ci
-cp .env.example .env
-npm run dev
-npm run build
+cp .env.example .env         # VITE_API_BASE_URL defaults to http://localhost:5000/api/v1
+npm run dev                  # → http://localhost:5173
 ```
 
-`VITE_API_BASE_URL` defaults to `http://127.0.0.1:5001/api/v1`.
+### Going live with real society data
 
-PWA behavior:
+`flask seed` is for local demos only — it wipes the database. To bootstrap a real deployment instead of the fictional "Green Valley Heights" dataset, see [`backend/README.md`](backend/README.md#going-live-with-real-data-instead-of-seeded-demo-data) for the one-time `flask bootstrap` command and the onboarding API that follows it.
 
-- Production builds generate `manifest.webmanifest`, `sw.js`, and Workbox
-  precache assets through `vite-plugin-pwa`.
-- App icons and the offline fallback live in `frontend/public/`.
-- Use `npm run build && npm run preview` from `frontend/`, then inspect Chrome
-  or Edge DevTools → Application to verify installability, manifest metadata,
-  service worker registration, and offline navigation.
+## Environment variables
 
-AI behavior:
+Set in `backend/.env` (see `backend/.env.example` for the full annotated list):
 
-- `/ai/finance/forecast` works without `GEMINI_API_KEY`.
-- Chat, receipt scan, financial summary, and MoM return a clean unavailable
-  state when `GEMINI_API_KEY` is absent.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `SECRET_KEY`, `JWT_SECRET_KEY` | Yes, in production | Flask session / JWT signing |
+| `DATABASE_URL` | Recommended | Postgres connection string — falls back to a local SQLite file |
+| `GEMINI_API_KEY` (+ per-feature variants) | No | Enables chat, receipt scanning, AI reports; features degrade to a clean `503` without it |
+| `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`, `REDIS_URL` | No | Defaults assume local Redis |
+| `EMAIL_BACKEND` | No | `console` (default, logs only) or `smtp` for real email delivery |
 
-PR merge order for the integration train: #16, #17, #18, #19, then PR5. Rebase
-each next PR on `origin/main` after the previous PR merges, push
-`--force-with-lease`, and confirm the diff only contains that PR's work.
+## Testing
 
-## Design Sources Of Truth
+```bash
+# Backend — 205 tests, 94% statement coverage
+cd backend
+python -m pytest -v --cov=app --cov-report=term-missing
 
-- `PRODUCT.md`: users, purpose, product principles, accessibility goals.
-- `DESIGN.md`: visual system, tokens, layout, icon, motion, and Reactbits boundary.
+# Backend — live endpoint audit against a running server
+python scripts/audit_features.py
 
-Read both before changing frontend UI.
+# Frontend — Playwright e2e smoke suite (needs backend + seeded DB running)
+cd frontend
+npm run test:e2e
+```
+
+GitHub Actions runs the backend suite, validates the OpenAPI spec, builds the frontend, and lints on every push — see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+## API documentation
+
+The full API is documented as OpenAPI 3.0 in [`backend/docs/openapi.yaml`](backend/docs/openapi.yaml) — every operation is tagged with the user story it fulfills. Explore it via:
+
+- Swagger UI at `http://localhost:5000/api/docs` once the backend is running, or
+- pasting the spec into [editor.swagger.io](https://editor.swagger.io)
+
+79 documented operations across 52 paths and 10 blueprints (`auth`, `finance`, `security`, `complaints`, `community`, `operations`, `ai`, `onboarding`, `vendors`, `meta`).
+
+## Project structure
+
+```
+MAY2026-Team-054/
+├── frontend/            Vue 3 SPA
+│   ├── src/
+│   │   ├── views/         role-specific screens (finance/, security/, complaints/, community/, operations/, ai/)
+│   │   ├── stores/         Pinia — auth session + backend data adapters
+│   │   ├── components/     AppLayout, StatCard, PageHeader, AppModal, motion primitives
+│   │   └── config/roles.js   role → navigation/permission definitions
+│   └── tests/e2e/          Playwright smoke tests
+├── backend/              Flask REST API
+│   ├── app/
+│   │   ├── routes/         blueprints — thin, RBAC-guarded
+│   │   ├── services/        business logic, unit-tested independent of Flask
+│   │   ├── models/          SQLAlchemy models, one file per ER-diagram cluster
+│   │   ├── schemas/         marshmallow request validation
+│   │   └── tasks/           Celery jobs (email, scheduled)
+│   ├── tests/               pytest suite, one file per epic
+│   └── docs/                 openapi.yaml, test matrix, audit script output
+├── docs/                 Release notes, screenshots, accessibility QA
+├── DESIGN.md             Design system & UI principles
+└── PRODUCT.md            Product brief, roles, brand voice
+```
+
+## Production readiness — honest assessment
+
+Habitia is **substantially more than a classroom prototype**: it has a real JWT + RBAC-secured API, 205 passing backend tests at 94% coverage, a validated OpenAPI spec, containerized services with health checks, graceful AI degradation, anti-enumeration login handling, and hashed (never plaintext) passwords. It is **not** yet a drop-in production deployment without a few standard hardening steps first:
+
+| Area | Current state | Before a real production launch |
+| --- | --- | --- |
+| Database schema changes | `db.create_all()` / seed drop-and-recreate, no migration history | Add Alembic (Flask-Migrate) so schema changes don't require manual intervention |
+| CORS | Wide open (`origins: "*"`) in `app/__init__.py` | Restrict to the deployed frontend's real origin |
+| Frontend Docker image | Runs `npm run dev` (Vite dev server) | Build a static bundle (`npm run build`) and serve it via nginx/Caddy behind TLS |
+| Login throttling | Rate limiting exists for AI chat only | Extend the existing Redis-backed limiter to `/auth/login` to blunt brute-force attempts |
+| Bulk data import | No CSV/bulk-import endpoint for historical bills/expenses | Fine for a fresh society; needed for a mid-year migration |
+| Admin UI for onboarding | Real flat/user setup is API-only (curl/Postman) today | A "Manage Flats / Users" screen for the Secretary role |
+| Observability | Basic `/health` endpoint only | Structured logging + error tracking (e.g. Sentry) for a live deployment |
+
+None of these are large lifts — the codebase's separation of concerns (routes → services → models) makes each one a contained, incremental change rather than a rewrite. Full scope notes and what's planned next live in [`backend/docs/user_feedback_and_next_sprint.md`](backend/docs/user_feedback_and_next_sprint.md).
+
+## Team
+
+**Team 054 — CosTan**, IITM BS in Data Science & Applications, Software Engineering course.
+
+## License
+
+Released under the [MIT License](LICENSE).
