@@ -19,9 +19,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
 
 COPY . .
 
-RUN mkdir -p instance/uploads/documents
+RUN mkdir -p instance/uploads/documents \
+    && chmod +x scripts/docker-entrypoint.sh
 
 EXPOSE 5000
+
+# The entrypoint creates tables + seeds demo data when AUTO_INIT_DB=true
+# (set on the web service only), then execs the CMD below. Without it a
+# fresh `docker-compose up` would serve an empty database.
+ENTRYPOINT ["/app/scripts/docker-entrypoint.sh"]
 
 # Default: the web process. docker-compose.yml overrides this for the
 # celery_worker and celery_beat services.

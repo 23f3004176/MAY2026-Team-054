@@ -46,8 +46,15 @@ services:
     ports:
       - "5000:5000"
     env_file:
-      - .env
+      # Optional — the stack runs on the defaults in app/config.py without it.
+      # Create one (cp .env.example .env) only to add a Gemini key or secrets.
+      - path: .env
+        required: false
     environment:
+      # Creates tables and loads the demo accounts on first boot. Existing
+      # data is never dropped. Set to "false" for a real deployment and use
+      # `flask bootstrap` instead.
+      AUTO_INIT_DB: "true"
       DATABASE_URL: postgresql://habitia:habitia@postgres:5432/habitia
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
@@ -64,7 +71,8 @@ services:
     build: .
     command: celery -A app.celery_app.celery worker --loglevel=info
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: postgresql://habitia:habitia@postgres:5432/habitia
       CELERY_BROKER_URL: redis://redis:6379/0
@@ -82,7 +90,8 @@ services:
     build: .
     command: celery -A app.celery_app.celery beat --loglevel=info
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: postgresql://habitia:habitia@postgres:5432/habitia
       CELERY_BROKER_URL: redis://redis:6379/0

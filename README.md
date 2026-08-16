@@ -108,46 +108,89 @@ Every seeded account shares the password **`Habitia@123`**.
 
 ## Quick start
 
+Two supported paths. **Docker** is one command and needs nothing installed but Docker; **manual** needs Python 3.11+ and Node 20+. Both end with a browser at <http://localhost:5173> and a working login — no extra setup steps, no `.env` editing required.
+
 ### Docker (recommended)
 
-Spins up the frontend, backend, Postgres, Redis, and both Celery processes in one command.
+Requires Docker Desktop / Docker Engine with **Compose v2.24 or newer** (`docker compose version`). Spins up the frontend, backend, Postgres, Redis, and both Celery processes.
 
 ```bash
 git clone https://github.com/23f3004176/MAY2026-Team-054.git
-cd MAY2026-Team-054/backend
-cp .env.example .env        # optional: add a free Gemini key for AI features
+cd MAY2026-Team-054
+docker compose -f backend/docker-compose.yml up --build -d
+```
 
-cd ..
-docker-compose -f backend/docker-compose.yml up --build -d
+That's the whole thing. On first boot the backend container creates its tables and loads the demo society automatically, so you can log in immediately with the [demo accounts](#demo-accounts) above. The initial `--build` pulls images and installs dependencies — expect **3–5 minutes** before the frontend answers. Watch it finish with:
+
+```bash
+docker compose -f backend/docker-compose.yml logs -f backend
+# wait for: [init_db] Empty database seeded.  →  then Listening at: http://0.0.0.0:5000
 ```
 
 | Service | URL |
 | --- | --- |
-| Frontend | http://localhost:5173 |
-| Backend API | http://localhost:5000/api/v1 |
-| Swagger UI | http://localhost:5000/api/docs |
+| Frontend | <http://localhost:5173> |
+| Backend API | <http://localhost:5000/api/v1> |
+| Swagger UI | <http://localhost:5000/api/docs> |
+| Health check | <http://localhost:5000/api/v1/health> |
 
-> The Docker Compose frontend service runs Vite's dev server (hot reload, convenient for local evaluation) rather than a production static build — see [Production readiness](#production-readiness--honest-assessment) below before deploying it as-is.
+Your data survives restarts (`docker compose ... up -d` / `down`); the seed only runs against an empty database. To wipe and start clean, add `-v`: `docker compose -f backend/docker-compose.yml down -v`.
+
+A `backend/.env` file is **optional** — the stack runs on the defaults in `app/config.py`. Create one (`cp backend/.env.example backend/.env`) only to add a free Gemini key for the AI features or to set real secrets.
+
+> The Compose frontend service runs Vite's dev server (hot reload, convenient for local evaluation) rather than a production static build — see [Production readiness](#production-readiness--honest-assessment) below before deploying it as-is.
 
 ### Manual setup
 
-**Backend**
+Two terminals. The backend must be seeded **before** the frontend is useful — the login screen talks to the real API, so an unseeded database gives you a login form that rejects every credential.
+
+**Terminal 1 — backend**
 ```bash
 cd backend
 python3 -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env
-flask --app run seed        # creates + seeds the database with demo data
+flask --app run seed         # creates + seeds the database with demo data (run once)
 python run.py                # → http://localhost:5000
 ```
 
-**Frontend** (in a second terminal)
+**Terminal 2 — frontend**
 ```bash
 cd frontend
 npm ci
-cp .env.example .env         # VITE_API_BASE_URL defaults to http://localhost:5000/api/v1
 npm run dev                  # → http://localhost:5173
 ```
+
+Neither `.env` file is required for local development — the defaults already point the frontend at `http://127.0.0.1:5000/api/v1`, where `python run.py` serves. Copy the examples only if you want to change something:
+
+```bash
+cp backend/.env.example backend/.env      # Gemini key, secrets, Postgres URL
+cp frontend/.env.example frontend/.env    # VITE_API_BASE_URL, if the backend isn't on :5000
+```
+
+### Verify it's up
+
+```bash
+curl http://localhost:5000/api/v1/health
+# {"success":true,"data":{"status":"ok","service":"habitia-backend"}}
+
+curl -X POST http://localhost:5000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"resident@habitia.test","password":"Habitia@123"}'
+# {"success":true,"data":{"access_token":"eyJ...","user":{...}}}
+```
+
+If health returns `ok` but login fails, the database has no data — see the first row of the table below.
+
+### Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Login says invalid credentials; backend logs show `no such table: user` or `relation "user" does not exist` | Database was never created/seeded. `/health` still returns 200 because it doesn't touch the DB. | Manual: `flask --app run seed`. Docker: `docker compose -f backend/docker-compose.yml exec backend python -m scripts.init_db` |
+| Login spins, browser console shows `Failed to fetch` / `ERR_CONNECTION_REFUSED` | Frontend is pointed at the wrong API port. | Ensure the backend is on `:5000` and `frontend/.env` (if you created one) reads `VITE_API_BASE_URL=http://127.0.0.1:5000/api/v1` |
+| `docker compose` errors on `env_file` / `required` | Compose older than v2.24. | Upgrade Compose, or just create the file: `cp backend/.env.example backend/.env` |
+| `Bind for 0.0.0.0:5000 failed: port is already allocated` (macOS often: AirPlay Receiver) | Port 5000 or 5173 in use. | Free the port, or run the backend elsewhere: `PORT=5050 python run.py` + set `VITE_API_BASE_URL` to match |
+| AI screens return `503 AI_UNAVAILABLE` | No `GEMINI_API_KEY` set — by design. | Add a free key from <https://aistudio.google.com> to `backend/.env`; every non-AI feature works without it |
+| Frontend container serves stale code or fails on missing deps | `node_modules` volume is out of sync after a dependency change. | `docker compose -f backend/docker-compose.yml down -v && docker compose -f backend/docker-compose.yml up --build -d` |
 
 ### Going live with real society data
 

@@ -16,29 +16,35 @@ A mobile-first, responsive Vue 3 single-page application implementing the Habiti
 
 ## Run it
 
-Start the backend first:
+Start the backend first — the login screen authenticates against the real API, so an unseeded backend means no account can log in:
 
 ```bash
 cd ../backend
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
-PORT=5001 flask --app run seed
-PORT=5001 python run.py
+flask --app run seed   # creates + seeds the database (run once)
+python run.py          # → http://localhost:5000
 ```
 
-Then start the frontend:
+Then start the frontend in a second terminal:
 
 ```bash
 cd frontend
 npm ci
-cp .env.example .env  # VITE_API_BASE_URL defaults to http://127.0.0.1:5001/api/v1
 npm run dev      # http://localhost:5173
 npm run build    # production build → dist/
 npm run preview  # preview the build
 npm run test:e2e # Playwright smoke tests on port 5174; requires backend + seeded DB
 ```
+
+No `.env` is needed: `VITE_API_BASE_URL` defaults to `http://127.0.0.1:5000/api/v1`, which is where `python run.py` serves. Only copy `.env.example` if the backend runs somewhere else:
+
+```bash
+cp .env.example .env   # then edit VITE_API_BASE_URL
+```
+
+If the backend has to use a different port, keep the two in sync — `PORT=5050 python run.py` requires `VITE_API_BASE_URL=http://127.0.0.1:5050/api/v1`. A mismatch here shows up as a login button that spins and a `Failed to fetch` in the browser console.
 
 ## PWA support
 
