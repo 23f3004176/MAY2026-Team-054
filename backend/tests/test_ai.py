@@ -216,3 +216,133 @@ def test_resident_cannot_generate_mom(client, resident_headers):
         json={"notes": "Some sufficiently long meeting notes go here for validation purposes."},
     )
     assert resp.status_code == 403
+
+
+# ---------------------------------------------------------------------------
+# Model fallback — Google retires models for newly-issued API keys, and a
+# retired model 404s on generateContent while still appearing in ListModels.
+# The client walks GEMINI_MODEL then GEMINI_MODEL_FALLBACKS rather than
+# failing the request. See issue #43.
+# ---------------------------------------------------------------------------
+@responses.activate
+def test_chat_falls_back_when_configured_model_is_retired(app, client, resident_headers):
+    app.config["GEMINI_API_KEY"] = "test-key"
+    app.config["GEMINI_MODEL"] = "gemini-2.5-flash"          # retired for new keys
+    app.config["GEMINI_MODEL_FALLBACKS"] = ["gemini-flash-latest"]
+
+    responses.add(
+        responses.POST, GEMINI_URL_PATTERN,
+        json={"error": {"code": 404, "message": "This model is no longer available to new users."}},
+        status=404,
+    )
+    _mock_gemini_text("You have 1 pending bill totalling INR 4500.00.")
+
+    resp = client.post("/api/v1/ai/chat", headers=resident_headers, json={"message": "What do I owe?"})
+
+    assert resp.status_code == 200
+    assert "4500" in resp.get_json()["data"]["reply"]
+    # Retired model tried first, fallback second — order matters.
+    assert len(responses.calls) == 2
+    assert "gemini-2.5-flash" in responses.calls[0].request.url
+    assert "gemini-flash-latest" in responses.calls[1].request.url
+
+
+@responses.activate
+def test_chat_reports_model_names_when_every_candidate_is_retired(app, client, resident_headers):
+    app.config["GEMINI_API_KEY"] = "test-key"
+    app.config["GEMINI_MODEL"] = "gemini-2.5-flash"
+    app.config["GEMINI_MODEL_FALLBACKS"] = ["gemini-also-gone"]
+
+    responses.add(
+        responses.POST, GEMINI_URL_PATTERN,
+        json={"error": {"code": 404, "message": "not found"}}, status=404,
+    )
+
+    resp = client.post("/api/v1/ai/chat", headers=resident_headers, json={"message": "What do I owe?"})
+    message = resp.get_json()["error"]["message"]
+
+    assert resp.status_code == 503
+    # The old message was a bare "unexpected status (404)", which pointed at
+    # nothing. The fix is always GEMINI_MODEL, so the error must say so.
+    assert "GEMINI_MODEL" in message
+    assert "gemini-2.5-flash" in message and "gemini-also-gone" in message
+
+
+@responses.activate
+def test_resolved_model_is_reused_across_requests(app, client, resident_headers):
+    """The 404 probe is paid once per worker, not once per request."""
+    app.config["GEMINI_API_KEY"] = "test-key"
+    app.config["GEMINI_MODEL"] = "gemini-2.5-flash"
+    app.config["GEMINI_MODEL_FALLBACKS"] = ["gemini-flash-latest"]
+
+    responses.add(
+        responses.POST, GEMINI_URL_PATTERN,
+        json={"error": {"code": 404, "message": "gone"}}, status=404,
+    )
+    _mock_gemini_text("First reply.")
+    _mock_gemini_text("Second reply.")
+
+    client.post("/api/v1/ai/chat", headers=resident_headers, json={"message": "What do I owe?"})
+    client.post("/api/v1/ai/chat", headers=resident_headers, json={"message": "And now?"})
+
+    # 3 calls, not 4: the second request skips the retired model entirely.
+    assert len(responses.calls) == 3
+    assert "gemini-2.5-flash" not in responses.calls[2].request.url
+
+
+@responses.activate
+def test_rate_limit_is_not_retried_against_other_models(app, client, resident_headers):
+    """429 is about quota, not the model — retrying would waste the quota."""
+    app.config["GEMINI_API_KEY"] = "test-key"
+    app.config["GEMINI_MODEL"] = "gemini-flash-latest"
+    app.config["GEMINI_MODEL_FALLBACKS"] = ["gemini-3.5-flash"]
+
+    responses.add(responses.POST, GEMINI_URL_PATTERN, json={"error": {}}, status=429)
+
+    resp = client.post("/api/v1/ai/chat", headers=resident_headers, json={"message": "What do I owe?"})
+
+    assert resp.status_code == 503
+    assert len(responses.calls) == 1
+
+
+# ---------------------------------------------------------------------------
+# Thinking budget — newer Flash models bill internal reasoning against
+# maxOutputTokens, so an uncapped model can return a candidate with no text.
+# ---------------------------------------------------------------------------
+@responses.activate
+def test_thinking_budget_is_sent_by_default(app, client, resident_headers):
+    app.config["GEMINI_API_KEY"] = "test-key"
+    _mock_gemini_text("You owe INR 4500.00.")
+
+    client.post("/api/v1/ai/chat", headers=resident_headers, json={"message": "What do I owe?"})
+
+    sent = json.loads(responses.calls[0].request.body)
+    assert sent["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 0}
+
+
+@responses.activate
+def test_blank_thinking_budget_omits_the_field(app, client, resident_headers):
+    app.config["GEMINI_API_KEY"] = "test-key"
+    app.config["GEMINI_THINKING_BUDGET"] = ""
+    _mock_gemini_text("You owe INR 4500.00.")
+
+    client.post("/api/v1/ai/chat", headers=resident_headers, json={"message": "What do I owe?"})
+
+    sent = json.loads(responses.calls[0].request.body)
+    assert "thinkingConfig" not in sent["generationConfig"]
+
+
+@responses.activate
+def test_thinking_exhausted_budget_returns_actionable_503(app, client, resident_headers):
+    app.config["GEMINI_API_KEY"] = "test-key"
+    responses.add(
+        responses.POST, GEMINI_URL_PATTERN,
+        json={"candidates": [{"finishReason": "MAX_TOKENS", "content": {"role": "model"}}]},
+        status=200,
+    )
+
+    resp = client.post("/api/v1/ai/chat", headers=resident_headers, json={"message": "What do I owe?"})
+    message = resp.get_json()["error"]["message"]
+
+    assert resp.status_code == 503
+    assert "GEMINI_THINKING_BUDGET" in message

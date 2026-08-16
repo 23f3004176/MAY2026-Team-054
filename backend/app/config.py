@@ -46,7 +46,27 @@ class BaseConfig:
     GEMINI_API_KEY_RECEIPT = os.environ.get("GEMINI_API_KEY_RECEIPT", "")
     GEMINI_API_KEY_ROUTING = os.environ.get("GEMINI_API_KEY_ROUTING", "")
     GEMINI_API_KEY_REPORTS = os.environ.get("GEMINI_API_KEY_REPORTS", "")
-    GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    # Default is the rolling `-latest` alias rather than a pinned version:
+    # Google retires specific versions for *new* API keys without warning
+    # (gemini-2.5-flash went that way), which silently breaks a fresh clone
+    # for anyone setting the project up months after it was written.
+    GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
+    # Tried in order when the configured model 404s — see ai_client._post.
+    # Pin GEMINI_MODEL in .env if you need a reproducible model instead.
+    GEMINI_MODEL_FALLBACKS = [
+        m.strip()
+        for m in os.environ.get(
+            "GEMINI_MODEL_FALLBACKS", "gemini-flash-latest,gemini-3.5-flash,gemini-3.5-flash-lite"
+        ).split(",")
+        if m.strip()
+    ]
+    # Newer Flash models "think" before answering, and those thinking tokens
+    # are billed against maxOutputTokens — a 300-token chat budget can be
+    # spent entirely on thinking, returning a candidate with no text at all.
+    # 0 disables it: cheaper, faster, and the answer always fits. Set to a
+    # positive budget (or empty, to let the model decide) if a feature ever
+    # needs deliberate reasoning.
+    GEMINI_THINKING_BUDGET = os.environ.get("GEMINI_THINKING_BUDGET", "0").strip()
     GEMINI_TIMEOUT_SECONDS = int(os.environ.get("GEMINI_TIMEOUT_SECONDS", "30"))
     MAX_RECEIPT_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
     ALLOWED_RECEIPT_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}

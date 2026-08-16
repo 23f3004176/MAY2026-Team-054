@@ -190,6 +190,7 @@ If health returns `ok` but login fails, the database has no data — see the fir
 | `docker compose` errors on `env_file` / `required` | Compose older than v2.24. | Upgrade Compose, or just create the file: `cp backend/.env.example backend/.env` |
 | `Bind for 0.0.0.0:5000 failed: port is already allocated` (macOS often: AirPlay Receiver) | Port 5000 or 5173 in use. | Free the port, or run the backend elsewhere: `PORT=5050 python run.py` + set `VITE_API_BASE_URL` to match |
 | AI screens return `503 AI_UNAVAILABLE` | No `GEMINI_API_KEY` set — by design. | Add a free key from <https://aistudio.google.com> to `backend/.env`; every non-AI feature works without it |
+| AI screens return 503 saying none of the configured models are available | Google retires models for **newly-issued** keys. A retired model still shows up in the ListModels catalogue but 404s when called, so this happens even with a valid key. | Set `GEMINI_MODEL=gemini-flash-latest` in `backend/.env`, then recreate the containers: `docker compose -f backend/docker-compose.yml up -d --force-recreate backend celery_worker celery_beat`. The client already falls back through `GEMINI_MODEL_FALLBACKS`, so this only bites if every candidate is retired. |
 | Frontend container serves stale code or fails on missing deps | `node_modules` volume is out of sync after a dependency change. | `docker compose -f backend/docker-compose.yml down -v && docker compose -f backend/docker-compose.yml up --build -d` |
 
 ### Going live with real society data

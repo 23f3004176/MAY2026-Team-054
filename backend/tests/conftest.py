@@ -34,6 +34,20 @@ def _patch_celery_eager():
 _patch_celery_eager()
 
 
+@pytest.fixture(autouse=True)
+def _reset_resolved_gemini_model():
+    """ai_client caches the model that last answered, at module level.
+
+    That's correct in production (resolve once per worker) but would leak
+    between tests, so each test starts from an unresolved client.
+    """
+    from app.services import ai_client
+
+    ai_client._resolved_model = None
+    yield
+    ai_client._resolved_model = None
+
+
 @pytest.fixture()
 def app():
     application = create_app("testing")
