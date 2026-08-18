@@ -27,6 +27,8 @@ from app.models import (
     ExpenseCategory,
     MaintenanceBill,
     Payment,
+    User,
+    Role,
 )
 from app.services import ai_client
 from app.utils.errors import AIServiceUnavailableError, ValidationApiError
@@ -42,6 +44,14 @@ def chat(message: str, user) -> str:
     correctly instead of guessing."""
     role = user.role.role_name if user.role else None
     context_lines = [f"The user is {user.name}, role: {role}."]
+
+    secretary = User.query.join(Role).filter(Role.role_name == "secretary").first()
+    if secretary:
+        context_lines.append(f"The society secretary is {secretary.name}.")
+        
+    treasurer = User.query.join(Role).filter(Role.role_name == "treasurer").first()
+    if treasurer:
+        context_lines.append(f"The society treasurer is {treasurer.name}.")
 
     if role == "resident" and user.resident_profile:
         profile = user.resident_profile
