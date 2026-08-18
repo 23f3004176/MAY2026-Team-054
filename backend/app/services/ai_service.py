@@ -27,8 +27,8 @@ from app.models import (
     ExpenseCategory,
     MaintenanceBill,
     Payment,
-    User,
     Role,
+    User,
 )
 from app.services import ai_client
 from app.utils.errors import AIServiceUnavailableError, ValidationApiError
