@@ -222,13 +222,21 @@ Habitia is **substantially more than a classroom prototype**: it has a real JWT 
 
 | Area | Current state | Before a real production launch |
 | --- | --- | --- |
-| Database schema changes | `db.create_all()` / seed drop-and-recreate, no migration history | Add Alembic (Flask-Migrate) so schema changes don't require manual intervention |
+| Database schema changes | Flask-Migrate (Alembic) is wired — run `flask db migrate` + `flask db upgrade` to evolve the schema safely | Generate and review a migration before each deploy |
 | CORS | Wide open (`origins: "*"`) in `app/__init__.py` | Restrict to the deployed frontend's real origin |
 | Frontend Docker image | Runs `npm run dev` (Vite dev server) | Build a static bundle (`npm run build`) and serve it via nginx/Caddy behind TLS |
 | Login throttling | Rate limiting exists for AI chat only | Extend the existing Redis-backed limiter to `/auth/login` to blunt brute-force attempts |
 | Bulk data import | No CSV/bulk-import endpoint for historical bills/expenses | Fine for a fresh society; needed for a mid-year migration |
 | Admin UI for onboarding | Real flat/user setup is API-only (curl/Postman) today | A "Manage Flats / Users" screen for the Secretary role |
-| Observability | Basic `/health` endpoint only | Structured logging + error tracking (e.g. Sentry) for a live deployment |
+| Observability | Structured JSON logging + startup banner; optional Sentry DSN | Set `SENTRY_DSN` in production `.env` for unhandled-exception tracking |
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| `AI_SERVICE_UNAVAILABLE` with "not available to this API key" or "unexpected status (404)" on any `/api/v1/ai/*` endpoint | The configured `GEMINI_MODEL` has been retired for newly-issued API keys | Set `GEMINI_MODEL=gemini-flash-latest` in `backend/.env` and restart the backend + Celery containers: `docker compose -f backend/docker-compose.yml restart backend celery_worker` |
+| AI endpoints return 503 but `/api/v1/ai/finance/forecast` still works | API key is missing or invalid — forecast doesn't call Gemini | Add a valid `GEMINI_API_KEY` to `backend/.env` (free, no credit card — https://aistudio.google.com) |
+| `flask db migrate` produces an empty migration | Model imports aren't loaded before Alembic introspects | Run from `backend/` with `FLASK_APP=run` set; all models are auto-imported via `app/models/__init__.py` |
 
 None of these are large lifts — the codebase's separation of concerns (routes → services → models) makes each one a contained, incremental change rather than a rewrite. Full scope notes and what's planned next live in [`backend/docs/user_feedback_and_next_sprint.md`](backend/docs/user_feedback_and_next_sprint.md).
 

@@ -9,7 +9,7 @@ Sprint 2 frontend integration can reuse `src/config/roles.js` unmodified.
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from app.extensions import db
-from app.models.base import SerializableMixin, utcnow
+from app.models.base import SerializableMixin
 
 
 class Role(db.Model, SerializableMixin):

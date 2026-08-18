@@ -42,7 +42,7 @@ def update_vendor(vendor_id: int, data: dict) -> Vendor:
 
 
 def delete_vendor(vendor_id: int) -> None:
-    from app.models import Complaint, ComplaintAssignment, WorkItem
+    from app.models import ComplaintAssignment, WorkItem
 
     vendor = Vendor.query.get(vendor_id)
     if not vendor:

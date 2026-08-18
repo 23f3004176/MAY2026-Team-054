@@ -5,12 +5,10 @@ Story 1.1 Record Society Expenses      -> create_expense()
 Story 1.2 View Financial Dashboard     -> get_dashboard()
 Story 1.3 Online Maintenance Payment   -> list_bills_for_resident(), pay_bill()
 """
-from datetime import date
-
 from sqlalchemy import func
 
 from app.extensions import db
-from app.models import Expense, ExpenseCategory, MaintenanceBill, Payment, ResidentProfile
+from app.models import Expense, ExpenseCategory, MaintenanceBill, Payment
 from app.services import cache_service
 from app.utils.errors import ConflictError, NotFoundError, ValidationApiError
 

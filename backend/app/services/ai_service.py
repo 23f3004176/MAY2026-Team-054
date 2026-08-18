@@ -17,7 +17,6 @@ free of any external dependency (see `_linear_regression_forecast`).
 import json
 import re
 from collections import defaultdict
-from datetime import date
 
 from flask import current_app
 
@@ -154,7 +153,7 @@ def _linear_regression_forecast(values: list[float], periods_ahead: int) -> list
     mean_x = sum(xs) / n
     mean_y = sum(values) / n
     denominator = sum((x - mean_x) ** 2 for x in xs)
-    slope = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, values)) / denominator
+    slope = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, values, strict=True)) / denominator
     intercept = mean_y - slope * mean_x
 
     return [round(max(0.0, slope * (n + i) + intercept), 2) for i in range(periods_ahead)]
@@ -179,7 +178,7 @@ def forecast_finance(periods_ahead: int = 3) -> dict:
     opening_balance = finance_service.get_ledger_balance()
     projected_balances = []
     current_balance = opening_balance
-    for p_exp, p_col in zip(projected_expenses, projected_collections):
+    for p_exp, p_col in zip(projected_expenses, projected_collections, strict=True):
         current_balance = current_balance + p_col - p_exp
         projected_balances.append(round(current_balance, 2))
 

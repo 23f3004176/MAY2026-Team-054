@@ -24,6 +24,7 @@ this file — every route calls generate_text()/generate_from_image(), never
 the HTTP layer directly.
 """
 import base64
+import logging
 
 import requests
 from flask import current_app
@@ -31,10 +32,12 @@ from flask import current_app
 from app.utils.errors import AIServiceUnavailableError
 
 _API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+logger = logging.getLogger("habitia.ai_client")
 
 
 def _endpoint() -> str:
     model = current_app.config["GEMINI_MODEL"]
+    logger.info("Gemini model resolved to: %s", model)
     return f"{_API_BASE}/{model}:generateContent"
 
 
@@ -63,6 +66,12 @@ def _post(payload: dict, feature: str = "default") -> dict:
         )
     if response.status_code == 401 or response.status_code == 403:
         raise AIServiceUnavailableError("The configured GEMINI_API_KEY was rejected by the provider.")
+    if response.status_code == 404:
+        raise AIServiceUnavailableError(
+            "The configured GEMINI_MODEL is not available to this API key "
+            "(the model may have been retired for new keys). "
+            "Set GEMINI_MODEL=gemini-flash-latest in backend/.env and restart."
+        )
     if response.status_code != 200:
         raise AIServiceUnavailableError(
             f"AI provider returned an unexpected status ({response.status_code})."

@@ -1,0 +1,56 @@
+# ruff.toml — pinned lint configuration for Habitia backend.
+#
+# Local runs and CI now agree on exactly which rules are enforced.
+# A new ruff release will not silently add violations that weren't there
+# before (because we list the rule families explicitly).
+#
+# Run:   ruff check .          (from backend/)
+# Fix:   ruff check . --fix
+
+[lint]
+# Explicit select: any rule family not listed here is OFF.
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # Pyflakes (unused imports, undefined names, etc.)
+    "I",     # isort
+    "B",     # flake8-bugbear (B905 zip without strict= lives here)
+    "SIM",   # flake8-simplify
+    "S",     # flake8-bandit (security)
+    "RUF",   # ruff-native rules
+    "DTZ",   # datetime timezone checks
+    "BLE",   # blind-exception rules
+]
+
+# Per-rule ignores with a reason comment for each.
+ignore = [
+    "S101",   # Use of assert -- fine in tests
+    "S105",   # Possible hardcoded password -- demo seed only
+    "S106",   # Possible hardcoded password -- demo seed only
+    "S311",   # Standard pseudo-random -- OTP is not security-critical here
+    "S324",   # Hashlib insecure hash function -- not used for security
+    "DTZ001", # datetime() without tzinfo -- seed data uses naive datetimes intentionally
+    "SIM114", # Collapse into a single with -- acceptable readability trade-off
+    "RUF022", # __all__ not sorted -- not enforced in this project
+    "RUF100", # Unused noqa directive -- keep for clarity
+    "BLE001", # Broad Exception catch -- noqa-d with reason in cache_service
+]
+
+# Directories to check (. = everything under backend/).
+# Scripts are now included so newly added files do not silently opt out.
+include = ["*.py"]
+exclude = [
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".git",
+    "*.egg-info",
+]
+
+[lint.per-file-ignores]
+"tests/**" = ["S101"]           # assert is expected in pytest
+"scripts/**" = ["S603", "S607"] # subprocess calls in audit scripts are intentional
+
+[format]
+# Use double quotes everywhere (matches the existing codebase style).
+quote-style = "double"
