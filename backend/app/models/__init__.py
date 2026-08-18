@@ -4,19 +4,19 @@ the app factory) registers all tables with SQLAlchemy's metadata before
 `db.create_all()` runs. Also gives routes/services a short import path,
 e.g. `from app.models import User, Complaint`.
 """
-from app.models.society import Society, Flat
-from app.models.user import Role, User, ResidentProfile
-from app.models.finance import ExpenseCategory, Expense, MaintenanceBill, Payment
-from app.models.security import Visitor, VisitorPass, VisitorOTP, Courier
+from app.models.community import Announcement, Document, Poll, PollOption, PollVote
 from app.models.complaints import (
-    ComplaintCategory,
-    Vendor,
     Complaint,
     ComplaintAssignment,
+    ComplaintCategory,
     ComplaintUpdate,
+    Vendor,
 )
-from app.models.community import Announcement, Document, Poll, PollOption, PollVote
+from app.models.finance import Expense, ExpenseCategory, MaintenanceBill, Payment
 from app.models.operations import StaffMember, UtilityMeterReading, WorkItem
+from app.models.security import Courier, Visitor, VisitorOTP, VisitorPass
+from app.models.society import Flat, Society
+from app.models.user import ResidentProfile, Role, User
 
 __all__ = [
     "Society",

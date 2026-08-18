@@ -66,7 +66,9 @@ def request_password_reset(email: str) -> None:
     token = secrets.token_urlsafe(32)
     get_redis_client().set(f"{_RESET_TOKEN_PREFIX}{token}", str(user.user_id), ex=_RESET_TOKEN_TTL_SECONDS)
 
-    from app.tasks.email_tasks import send_password_reset_email  # lazy import — see onboarding_service for why
+    from app.tasks.email_tasks import (
+        send_password_reset_email,  # lazy import — see onboarding_service for why
+    )
 
     send_password_reset_email.delay(user.email, user.name, token)
 

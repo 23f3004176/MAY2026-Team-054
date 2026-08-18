@@ -11,7 +11,13 @@ society, add real flats, create real accounts for real residents/staff.
 """
 from flask import Blueprint, request
 
-from app.schemas.onboarding import FlatCreateSchema, FlatUpdateSchema, SocietyUpdateSchema, UserCreateSchema, UserUpdateSchema
+from app.schemas.onboarding import (
+    FlatCreateSchema,
+    FlatUpdateSchema,
+    SocietyUpdateSchema,
+    UserCreateSchema,
+    UserUpdateSchema,
+)
 from app.services import onboarding_service
 from app.utils.decorators import roles_required
 from app.utils.responses import created, no_content, ok

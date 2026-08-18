@@ -7,11 +7,8 @@ file closes the remaining gaps:
   - cache_service: all three public functions (get_json / set_json / delete)
     plus the fail-open path when Redis raises an exception.
 """
-import json
 import logging
-import smtplib
 from unittest.mock import MagicMock, patch
-
 
 # ---------------------------------------------------------------------------
 # email_service — console backend (already covered in test_tasks_and_cache.py

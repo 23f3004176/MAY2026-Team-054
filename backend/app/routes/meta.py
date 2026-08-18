@@ -12,7 +12,10 @@ from flask import Blueprint, request
 
 from app.extensions import db
 from app.models import ComplaintCategory, ExpenseCategory
-from app.schemas.vendors import ComplaintCategoryCreateSchema, ExpenseCategoryCreateSchema
+from app.schemas.vendors import (
+    ComplaintCategoryCreateSchema,
+    ExpenseCategoryCreateSchema,
+)
 from app.utils.decorators import any_authenticated_user, roles_required
 from app.utils.errors import ConflictError
 from app.utils.responses import created, ok

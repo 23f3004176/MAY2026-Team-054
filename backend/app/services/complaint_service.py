@@ -6,7 +6,13 @@ Story 3.2 Complaint Resolution   -> update_complaint()
 Story 3.3 Complaint Tracking     -> list_complaints(), get_complaint()
 """
 from app.extensions import db
-from app.models import Complaint, ComplaintCategory, ComplaintUpdate, ComplaintAssignment, Vendor
+from app.models import (
+    Complaint,
+    ComplaintAssignment,
+    ComplaintCategory,
+    ComplaintUpdate,
+    Vendor,
+)
 from app.services import routing_service
 from app.utils.errors import NotFoundError, ValidationApiError
 
@@ -34,7 +40,9 @@ def create_complaint(resident_id: int, data: dict) -> Complaint:
     db.session.commit()
 
     if assignment and assignment.vendor:
-        from app.tasks.email_tasks import notify_complaint_assigned  # lazy import — see onboarding_service for why
+        from app.tasks.email_tasks import (
+            notify_complaint_assigned,  # lazy import — see onboarding_service for why
+        )
 
         notify_complaint_assigned.delay(
             assignment.vendor.company_name, complaint.title, complaint.complaint_id, assignment.vendor.email

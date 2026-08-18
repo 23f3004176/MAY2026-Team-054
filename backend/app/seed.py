@@ -15,8 +15,9 @@ Usage:
 DEV-ONLY: every seeded user shares the password below. Never reuse this in
 a deployed environment.
 """
-import click
 from datetime import date, datetime
+
+import click
 
 from app.extensions import db
 from app.models import (

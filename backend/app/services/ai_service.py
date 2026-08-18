@@ -20,7 +20,14 @@ from collections import defaultdict
 
 from flask import current_app
 
-from app.models import Announcement, Complaint, Expense, ExpenseCategory, MaintenanceBill, Payment
+from app.models import (
+    Announcement,
+    Complaint,
+    Expense,
+    ExpenseCategory,
+    MaintenanceBill,
+    Payment,
+)
 from app.services import ai_client
 from app.utils.errors import AIServiceUnavailableError, ValidationApiError
 
