@@ -17,7 +17,12 @@ from flask import Blueprint, request
 
 from app.models import User
 from app.schemas.auth import LoginSchema
-from app.schemas.onboarding import ChangePasswordSchema, ForgotPasswordSchema, ProfileUpdateSchema, ResetPasswordSchema
+from app.schemas.onboarding import (
+    ChangePasswordSchema,
+    ForgotPasswordSchema,
+    ProfileUpdateSchema,
+    ResetPasswordSchema,
+)
 from app.services import auth_service, onboarding_service
 from app.utils.decorators import any_authenticated_user, current_user_id
 from app.utils.responses import ok

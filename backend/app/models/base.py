@@ -2,8 +2,6 @@
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from app.extensions import db
-
 
 def utcnow():
     return datetime.now(timezone.utc)

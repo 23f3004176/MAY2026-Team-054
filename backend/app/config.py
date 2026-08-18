@@ -18,6 +18,7 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 class BaseConfig:
     """Shared defaults. Never used directly — subclassed below."""
 
+    APP_ENV = os.environ.get("APP_ENV", "development")
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-change-me-please-32bytes-min")
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "dev-jwt-secret-change-me-please-32bytes-min")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=8)
@@ -46,7 +47,7 @@ class BaseConfig:
     GEMINI_API_KEY_RECEIPT = os.environ.get("GEMINI_API_KEY_RECEIPT", "")
     GEMINI_API_KEY_ROUTING = os.environ.get("GEMINI_API_KEY_ROUTING", "")
     GEMINI_API_KEY_REPORTS = os.environ.get("GEMINI_API_KEY_REPORTS", "")
-    GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
     GEMINI_TIMEOUT_SECONDS = int(os.environ.get("GEMINI_TIMEOUT_SECONDS", "30"))
     MAX_RECEIPT_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
     ALLOWED_RECEIPT_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -75,6 +76,12 @@ class BaseConfig:
 
     JSON_SORT_KEYS = False
 
+    # Observability — error tracking (Issue #41).
+    # Set to a Sentry project DSN to enable SDK-level exception reporting.
+    # Leave empty (the default) for no-op; the logging_config module checks
+    # before importing the SDK so there is zero cost when unset.
+    SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
+
 
 class DevelopmentConfig(BaseConfig):
     DEBUG = True
@@ -86,6 +93,7 @@ class DevelopmentConfig(BaseConfig):
 class TestingConfig(BaseConfig):
     TESTING = True
     DEBUG = False
+    APP_ENV = "testing"
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=1)
     # Isolated per-test-run temp folder so pytest never writes into the real
@@ -97,6 +105,7 @@ class TestingConfig(BaseConfig):
 
 class ProductionConfig(BaseConfig):
     DEBUG = False
+    APP_ENV = "production"
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "")
 
     def __init__(self):

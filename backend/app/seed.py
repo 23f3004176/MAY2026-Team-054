@@ -15,8 +15,9 @@ Usage:
 DEV-ONLY: every seeded user shares the password below. Never reuse this in
 a deployed environment.
 """
+from datetime import date, datetime
+
 import click
-from datetime import date, datetime, timedelta
 
 from app.extensions import db
 from app.models import (
@@ -100,11 +101,11 @@ def run_seed():
         db.session.flush()
         return user
 
-    secretary = make_user("Shantanu Koirala", "secretary@habitia.test", "secretary")
+    _secretary = make_user("Shantanu Koirala", "secretary@habitia.test", "secretary")
     treasurer = make_user("Meera Nair", "treasurer@habitia.test", "treasurer")
-    security_guard = make_user("Ramesh Yadav", "security@habitia.test", "security")
+    _security_guard = make_user("Ramesh Yadav", "security@habitia.test", "security")
     resident_user = make_user("Anita Sharma", "resident@habitia.test", "resident")
-    committee_user = make_user("Rajesh Gupta", "committee@habitia.test", "committee")
+    _committee_user = make_user("Rajesh Gupta", "committee@habitia.test", "committee")
     second_resident_user = make_user("Karan Mehta", "karan.mehta@habitia.test", "resident")
 
     anita_profile = ResidentProfile(

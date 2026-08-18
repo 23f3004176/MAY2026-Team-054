@@ -8,12 +8,12 @@ clicking through the whole app would.
 Run from the backend/ root:
     python scripts/audit_features.py
 """
+import io
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import sys
 from app import create_app
 from app.extensions import db
 from app.seed import run_seed
@@ -117,7 +117,6 @@ check("Community: secretary posts announcement", r.status_code == 201)
 r = client.get("/api/v1/announcements", headers=resident)
 check("Community: resident views announcements", r.status_code == 200 and len(r.get_json()["data"]) > 0)
 
-import io
 data = {"category": "Legal", "file": (io.BytesIO(b"%PDF-1.4 audit"), "audit.pdf")}
 r = client.post("/api/v1/documents", headers=secretary, data=data, content_type="multipart/form-data")
 doc = r.get_json()["data"] if r.status_code == 201 else {}

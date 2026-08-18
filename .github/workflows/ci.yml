@@ -76,7 +76,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install ruff
-        run: pip install ruff
-      - name: Lint (non-blocking for Sprint 1 — flip to `run:` without `continue-on-error` once the codebase is clean)
-        run: ruff check app tests
-        continue-on-error: true
+        run: pip install "ruff==0.11.13"
+      - name: Lint (blocking — ruff.toml pins the rule set)
+        run: ruff check app tests scripts

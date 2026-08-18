@@ -8,7 +8,11 @@ Complaint & Work Management routes — Epic 3.
 """
 from flask import Blueprint, request
 
-from app.schemas.complaints import ComplaintCreateSchema, ComplaintReassignSchema, ComplaintUpdateSchema
+from app.schemas.complaints import (
+    ComplaintCreateSchema,
+    ComplaintReassignSchema,
+    ComplaintUpdateSchema,
+)
 from app.services import complaint_service
 from app.utils.context import get_resident_profile_or_404
 from app.utils.decorators import current_user_id, current_user_role, roles_required

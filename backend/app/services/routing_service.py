@@ -31,7 +31,9 @@ CATEGORY_TO_SERVICE_TYPE = {
 
 
 import json
+
 from app.services import ai_client
+
 
 def auto_assign(complaint) -> ComplaintAssignment | None:
     """Uses an LLM to select the best vendor, falling back to rule-based

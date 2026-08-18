@@ -9,7 +9,11 @@ Finance routes — Epic 1 (Financial Management).
 """
 from flask import Blueprint, request
 
-from app.schemas.finance import ExpenseCreateSchema, ExpenseUpdateSchema, PaymentCreateSchema
+from app.schemas.finance import (
+    ExpenseCreateSchema,
+    ExpenseUpdateSchema,
+    PaymentCreateSchema,
+)
 from app.services import finance_service
 from app.utils.context import get_resident_profile_or_404
 from app.utils.decorators import current_user_id, roles_required

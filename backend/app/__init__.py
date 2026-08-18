@@ -11,7 +11,7 @@ free, which is what makes the app trivially testable.
 from flask import Flask, jsonify
 
 from app.config import get_config
-from app.extensions import cors, db, jwt
+from app.extensions import cors, db, jwt, migrate
 from app.utils.errors import register_error_handlers
 
 
@@ -24,6 +24,9 @@ def create_app(env_name: str | None = None) -> Flask:
     register_error_handlers(app)
     _register_jwt_callbacks(app)
 
+    from app.utils.logging_config import configure_logging
+    configure_logging(app)
+
     @app.route("/api/v1/health", methods=["GET"])
     def health():
         """Unauthenticated liveness check — useful for the CI pipeline and
@@ -35,6 +38,7 @@ def create_app(env_name: str | None = None) -> Flask:
 
 def _init_extensions(app: Flask):
     db.init_app(app)
+    migrate.init_app(app, db)
     jwt.init_app(app)
     cors.init_app(app, resources={r"/api/*": {"origins": "*"}})
     from app.celery_app import init_celery
@@ -43,7 +47,18 @@ def _init_extensions(app: Flask):
 
 
 def _register_blueprints(app: Flask):
-    from app.routes import ai, auth, community, complaints, finance, meta, onboarding, operations, security, vendors
+    from app.routes import (
+        ai,
+        auth,
+        community,
+        complaints,
+        finance,
+        meta,
+        onboarding,
+        operations,
+        security,
+        vendors,
+    )
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(finance.bp)
@@ -56,9 +71,10 @@ def _register_blueprints(app: Flask):
     app.register_blueprint(onboarding.bp)
     app.register_blueprint(vendors.bp)
 
-    from flask_swagger_ui import get_swaggerui_blueprint
     import os
+
     from flask import send_from_directory
+    from flask_swagger_ui import get_swaggerui_blueprint
 
     SWAGGER_URL = '/api/docs'
     API_URL = '/api/docs/openapi.yaml'

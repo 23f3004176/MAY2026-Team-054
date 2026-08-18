@@ -27,8 +27,12 @@ def create_announcement(author_user_id: int, data: dict) -> Announcement:
     db.session.add(announcement)
     db.session.commit()
 
-    from app.models import ResidentProfile  # local import — keeps this module's top-level imports finance-community-scoped
-    from app.tasks.email_tasks import notify_announcement_posted  # lazy import — see onboarding_service for why
+    from app.models import (
+        ResidentProfile,  # local import — keeps this module's top-level imports finance-community-scoped
+    )
+    from app.tasks.email_tasks import (
+        notify_announcement_posted,  # lazy import — see onboarding_service for why
+    )
 
     resident_emails = [
         p.user.email for p in ResidentProfile.query.all() if p.user and p.user.email
