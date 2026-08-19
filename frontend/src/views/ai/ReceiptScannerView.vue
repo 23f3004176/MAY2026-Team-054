@@ -46,9 +46,7 @@ async function scan(file) {
     state.value = 'review'
   } catch (error) {
     progress.value = 0
-    unavailable.value = error.status === 503
-      ? 'AI unavailable. Configure GEMINI_API_KEY on the backend to scan receipts.'
-      : error.message
+    unavailable.value = error.message
     state.value = 'idle'
   }
 }

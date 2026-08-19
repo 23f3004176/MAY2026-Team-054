@@ -40,9 +40,7 @@ async function send(text) {
     })
     messages.value.push({ from: 'bot', text: result.data.reply })
   } catch (error) {
-    const message = error.status === 503
-      ? 'AI unavailable. Configure GEMINI_API_KEY on the backend to enable live assistant replies.'
-      : error.message
+    const message = error.message
     unavailable.value = message
     messages.value.push({ from: 'bot', text: message })
   } finally {
