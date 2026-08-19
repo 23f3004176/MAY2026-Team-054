@@ -8,7 +8,7 @@ const accounts = {
   security: 'security@habitia.test',
   committee: 'committee@habitia.test',
 }
-const apiBaseUrl = process.env.VITE_API_BASE_URL || 'http://127.0.0.1:5001/api/v1'
+const apiBaseUrl = process.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api/v1'
 
 async function login(page, role) {
   await page.goto('/login')

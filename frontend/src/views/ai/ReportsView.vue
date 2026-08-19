@@ -35,9 +35,7 @@ async function genReport() {
     generatedSummary.value = result.data.summary
     reportState.value = 'ready'
   } catch (error) {
-    aiError.value = error.status === 503
-      ? 'AI unavailable. Configure GEMINI_API_KEY on the backend to generate report summaries.'
-      : error.message
+    aiError.value = error.message
     reportState.value = 'idle'
   }
 }
@@ -65,9 +63,7 @@ async function genMom() {
     }
     momState.value = 'ready'
   } catch (error) {
-    aiError.value = error.status === 503
-      ? 'AI unavailable. Configure GEMINI_API_KEY on the backend to generate meeting minutes.'
-      : error.message
+    aiError.value = error.message
     momState.value = 'idle'
   }
 }
