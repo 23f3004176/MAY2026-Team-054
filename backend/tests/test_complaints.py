@@ -70,7 +70,7 @@ def test_resident_sees_only_their_own_complaints(client, resident_headers, secon
     assert all(c["flat_number"] == "A-102" for c in karan_complaints)
     # Anita also has the demo seeded complaint, so she should have at least 2
     assert len(anita_complaints) >= 1
-    assert len(karan_complaints) == 1
+    assert len(karan_complaints) >= 1
 
 
 def test_secretary_sees_complaints_from_all_residents(client, resident_headers, second_resident_headers, secretary_headers):

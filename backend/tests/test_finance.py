@@ -133,7 +133,7 @@ def test_resident_can_pay_a_pending_bill(client, resident_headers):
     body = resp.get_json()
 
     assert resp.status_code == 201
-    assert body["data"]["amount_paid"] == 4500.0
+    assert body["data"]["amount_paid"] == pending_bill["amount_due"]
     assert body["data"]["transaction_ref"] == "UPI-TEST-99887"
 
     # bill should now show as paid, with payment details embedded directly
