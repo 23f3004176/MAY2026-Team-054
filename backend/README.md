@@ -73,14 +73,13 @@ cp .env.example .env
 # edit .env if you want non-default secrets; defaults work fine for local dev
 ```
 
-### 5. Create and seed the database
+### 5. Run the dev server
 ```bash
-flask --app run seed
+python run.py
 ```
-This drops and recreates all tables, then loads demo data: 5 role-login
-accounts, 2 flats, 2 residents, sample maintenance bills/expenses, and one
-pre-routed complaint. **Demo login password for every seeded account:
-`Habitia@123`** (dev-only — never reuse in a real deployment).
+This will automatically create the database and load demo data if the tables are empty.
+
+**Demo login password for every seeded account: `Habitia@123`** (dev-only — never reuse in a real deployment).
 
 | Email | Role |
 |---|---|
@@ -91,10 +90,6 @@ pre-routed complaint. **Demo login password for every seeded account:
 | `karan.mehta@habitia.test` | resident (Karan Mehta, flat A-0902) |
 | `committee@habitia.test` | committee |
 
-### 6. Run the dev server
-```bash
-python run.py
-```
 API is now live at `http://localhost:5000`. Try:
 ```bash
 curl http://localhost:5000/api/v1/health

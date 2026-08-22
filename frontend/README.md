@@ -16,7 +16,7 @@ A mobile-first, responsive Vue 3 single-page application implementing the Habiti
 
 ## Run it
 
-Start the backend first:
+Start the backend first (in a separate terminal):
 
 ```bash
 cd ../backend
@@ -24,8 +24,7 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-PORT=5001 flask --app run seed
-PORT=5001 python run.py
+python run.py  # Automatically seeds the database on first run
 ```
 
 Then start the frontend:
@@ -33,11 +32,11 @@ Then start the frontend:
 ```bash
 cd frontend
 npm ci
-cp .env.example .env  # VITE_API_BASE_URL defaults to http://127.0.0.1:5001/api/v1
+cp .env.example .env  # VITE_API_BASE_URL defaults to http://127.0.0.1:5000/api/v1
 npm run dev      # http://localhost:5173
 npm run build    # production build → dist/
 npm run preview  # preview the build
-npm run test:e2e # Playwright smoke tests on port 5174; requires backend + seeded DB
+npm run test:e2e # Playwright smoke tests; requires backend running
 ```
 
 ## PWA support
