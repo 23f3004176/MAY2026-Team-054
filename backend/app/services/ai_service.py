@@ -27,6 +27,8 @@ from app.models import (
     ExpenseCategory,
     MaintenanceBill,
     Payment,
+    User,
+    Role,
 )
 from app.services import ai_client
 from app.utils.errors import AIServiceUnavailableError, ValidationApiError
@@ -42,6 +44,14 @@ def chat(message: str, user) -> str:
     correctly instead of guessing."""
     role = user.role.role_name if user.role else None
     context_lines = [f"The user is {user.name}, role: {role}."]
+
+    secretary = User.query.join(Role).filter(Role.role_name == "secretary").first()
+    if secretary:
+        context_lines.append(f"The society secretary is {secretary.name}.")
+        
+    treasurer = User.query.join(Role).filter(Role.role_name == "treasurer").first()
+    if treasurer:
+        context_lines.append(f"The society treasurer is {treasurer.name}.")
 
     if role == "resident" and user.resident_profile:
         profile = user.resident_profile
@@ -222,7 +232,7 @@ def financial_summary() -> str:
         "housing society, based on these real figures. Do not invent any numbers not given below. "
         f"Data: {json.dumps(dashboard)}"
     )
-    return ai_client.generate_text(prompt=prompt, max_output_tokens=400, feature="reports")
+    return ai_client.generate_text(prompt=prompt, max_output_tokens=400, feature="financial_report")
 
 
 def generate_mom(notes: str) -> dict:
@@ -236,5 +246,5 @@ def generate_mom(notes: str) -> dict:
         "Base this entirely on the notes given — do not invent decisions, owners, or attendees not mentioned.\n\n"
         f"Notes:\n{notes}"
     )
-    raw_text = ai_client.generate_text(prompt=prompt, max_output_tokens=800, feature="reports")
+    raw_text = ai_client.generate_text(prompt=prompt, max_output_tokens=800, feature="mom")
     return _parse_json_loose(raw_text)

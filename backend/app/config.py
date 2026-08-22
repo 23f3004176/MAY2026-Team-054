@@ -11,8 +11,10 @@ Habitia (Team-054 / CosTan) — Milestone 3, Sprint 1.
 import os
 import tempfile
 from datetime import timedelta
+from dotenv import load_dotenv
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 
 class BaseConfig:
@@ -48,6 +50,7 @@ class BaseConfig:
     GEMINI_API_KEY_ROUTING = os.environ.get("GEMINI_API_KEY_ROUTING", "")
     GEMINI_API_KEY_REPORTS = os.environ.get("GEMINI_API_KEY_REPORTS", "")
     GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
+    DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
     GEMINI_TIMEOUT_SECONDS = int(os.environ.get("GEMINI_TIMEOUT_SECONDS", "30"))
     MAX_RECEIPT_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
     ALLOWED_RECEIPT_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -106,7 +109,9 @@ class TestingConfig(BaseConfig):
 class ProductionConfig(BaseConfig):
     DEBUG = False
     APP_ENV = "production"
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "")
+    SQLALCHEMY_DATABASE_URI = os.environ.get(
+        "DATABASE_URL", f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'habitia.db')}"
+    )
 
     def __init__(self):
         if not os.environ.get("SECRET_KEY") or not os.environ.get("JWT_SECRET_KEY"):
