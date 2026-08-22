@@ -1,10 +1,10 @@
 """
 Seed script — populates lookup tables + REAL financial data from the society's
-actual e-account Excel spreadsheets (Jan 2024 – Dec 2025).
+actual e-account Excel spreadsheets (Jan 2024 - Dec 2025).
 
 The expense data is sourced from:
-  - "eTrading Account 2024.xlsx"  (Jan 2024 – Dec 2024)
-  - "Society e account 2025.xlsx" (Jan 2025 – Dec 2025)
+  - "eTrading Account 2024.xlsx"  (Jan 2024 - Dec 2024)
+  - "Society e account 2025.xlsx" (Jan 2025 - Dec 2025)
 
 Usage:
     flask --app run seed          # drops + recreates all tables, then seeds
@@ -14,7 +14,7 @@ DEV-ONLY: every seeded user shares the password below. Never reuse this in
 a deployed environment.
 """
 import random
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import click
 
@@ -589,7 +589,7 @@ def run_seed():
             priority=priority, status=status,
         )
         # Backdate created_at for realism
-        c.created_at = datetime.now() - timedelta(days=days_ago, hours=random.randint(6, 18))
+        c.created_at = datetime.now(timezone.utc) - timedelta(days=days_ago, hours=random.randint(6, 18))
         db.session.add(c)
         db.session.flush()
         if status != "resolved":
@@ -619,8 +619,8 @@ def run_seed():
 
     # ── 12. Community (Announcements, Documents, Polls) ──
     from app.models.community import Announcement, Document, Poll, PollOption, PollVote
-    from app.models.security import Visitor, VisitorPass, VisitorOTP, Courier
     from app.models.operations import StaffMember, UtilityMeterReading, WorkItem
+    from app.models.security import Courier, Visitor, VisitorPass
 
     comm1_user_id = User.query.filter_by(email="committee@habitia.test").first().user_id
 
@@ -645,7 +645,7 @@ def run_seed():
          "Silver Oaks Residency Diwali Celebration 🪔\n\nDate: Saturday, 25th October\nTime: 6:30 PM onwards\nVenue: Society Garden & Community Hall\n\nActivities:\n• Rangoli competition (Adults & Kids categories)\n• Lamp lighting ceremony at 7 PM\n• Potluck dinner — sign up on the notice board\n• Cultural performances by residents\n\nContributions for decoration: ₹200 per flat (optional)\n\nLet's celebrate together as one family!",
          comm1_user_id, False, 45),
         ("Society Audit Report — FY 2024-25 Available",
-         "The audited financial statement for FY 2024-25 has been completed by M/s Sharma & Associates, Chartered Accountants. The report is available for viewing at the secretary's office during office hours (10 AM – 1 PM, Mon-Sat).\n\nKey highlights:\n• Total income: ₹4,92,000\n• Total expenditure: ₹4,90,024\n• Closing balance: ₹15,332\n• No financial irregularities found\n\nHard copies can be requested at ₹50/copy.",
+         "The audited financial statement for FY 2024-25 has been completed by M/s Sharma & Associates, Chartered Accountants. The report is available for viewing at the secretary's office during office hours (10 AM - 1 PM, Mon-Sat).\n\nKey highlights:\n• Total income: ₹4,92,000\n• Total expenditure: ₹4,90,024\n• Closing balance: ₹15,332\n• No financial irregularities found\n\nHard copies can be requested at ₹50/copy.",
          sec_user_id, False, 30),
         ("Pest Control Drive — 20th August",
          "A professional pest control drive will be conducted across all common areas on Wednesday, 20th August from 9 AM to 12 PM.\n\nAreas covered: Staircases, lift lobbies, garbage room, garden, basement\n\nResidents who wish to get their individual flats treated can register by calling the office (charges: ₹400/flat). Last date for registration: 18th August.",
@@ -663,7 +663,7 @@ def run_seed():
             title=title, body=body,
             author_user_id=author_id, pinned=pinned,
         )
-        ann.created_at = datetime.now() - timedelta(days=days_ago, hours=random.randint(8, 14))
+        ann.created_at = datetime.now(timezone.utc) - timedelta(days=days_ago, hours=random.randint(8, 14))
         db.session.add(ann)
 
     # -- Documents (society documents with real placeholder files) --
@@ -709,7 +709,7 @@ def run_seed():
         closes_on=date.today() - timedelta(days=10),
         created_by=sec_user_id,
     )
-    poll1.created_at = datetime.now() - timedelta(days=20)
+    poll1.created_at = datetime.now(timezone.utc) - timedelta(days=20)
     db.session.add(poll1)
     db.session.flush()
     p1_opt1 = PollOption(poll_id=poll1.poll_id, text="Yes, buy new treadmills and dumbbells", display_order=1)
@@ -803,7 +803,7 @@ def run_seed():
         vp = VisitorPass(
             resident_id=resident_profiles[r_idx].resident_id,
             visitor_id=visitors[v_idx].visitor_id,
-            visit_date=datetime.now() - timedelta(hours=random.randint(0, 48)) if ptype == "single_visit" else None,
+            visit_date=datetime.now(timezone.utc) - timedelta(hours=random.randint(0, 48)) if ptype == "single_visit" else None,
             purpose=purpose, status=status, pass_type=ptype,
             valid_until=date.today() + timedelta(days=valid_days) if valid_days else None,
             pass_code=pcode,
@@ -828,7 +828,7 @@ def run_seed():
             courier_partner=partner, tracking_number=tracking, status=status,
         )
         if status == "collected":
-            c.received_at = datetime.now() - timedelta(hours=random.randint(2, 24))
+            c.received_at = datetime.now(timezone.utc) - timedelta(hours=random.randint(2, 24))
         db.session.add(c)
 
     # ── 14. Operations (Staff, Utilities, WorkItems) ──
