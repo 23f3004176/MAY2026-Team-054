@@ -27,7 +27,7 @@ payment_create_schema = PaymentCreateSchema()
 
 
 @bp.route("/expenses", methods=["POST"])
-@roles_required("treasurer")
+@roles_required("treasurer", "secretary")
 def create_expense():
     data = expense_create_schema.load(request.get_json(silent=True) or {})
     expense = finance_service.create_expense(recorded_by=current_user_id(), data=data)
@@ -47,7 +47,7 @@ def list_expenses():
 
 
 @bp.route("/expenses/<int:expense_id>", methods=["PATCH"])
-@roles_required("treasurer")
+@roles_required("treasurer", "secretary")
 def update_expense(expense_id):
     data = expense_update_schema.load(request.get_json(silent=True) or {})
     expense = finance_service.update_expense(expense_id, data)
@@ -55,7 +55,7 @@ def update_expense(expense_id):
 
 
 @bp.route("/expenses/<int:expense_id>", methods=["DELETE"])
-@roles_required("treasurer")
+@roles_required("treasurer", "secretary")
 def delete_expense(expense_id):
     finance_service.delete_expense(expense_id)
     return no_content()
