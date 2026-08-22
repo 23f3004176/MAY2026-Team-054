@@ -458,16 +458,16 @@ def run_seed():
         db.session.flush()
         return user
 
-    make_user("Vikram Singh", "secretary@silveroaks.com", "secretary")
-    treasurer = make_user("Neha Gupta", "treasurer@silveroaks.com", "treasurer")
-    make_user("Ramesh Watchman", "security1@silveroaks.com", "security")
-    make_user("Suresh Gatekeeper", "security2@silveroaks.com", "security")
-    make_user("Anand Kumar", "committee1@silveroaks.com", "committee")
-    make_user("Priya Sharma", "committee2@silveroaks.com", "committee")
+    make_user("Vikram Singh", "secretary@habitia.test", "secretary")
+    treasurer = make_user("Neha Gupta", "treasurer@habitia.test", "treasurer")
+    make_user("Ramesh Watchman", "security@habitia.test", "security")
+    make_user("Suresh Gatekeeper", "security2@habitia.test", "security")
+    make_user("Anand Kumar", "committee@habitia.test", "committee")
+    make_user("Priya Sharma", "committee2@habitia.test", "committee")
 
     # ── 8. Residents (18 residents in 18 of the 20 flats) ──
     resident_names = [
-        "Aarav Patel", "Diya Reddy", "Rohan Iyer", "Sneha Desai",
+        "Anita Sharma", "Karan Mehta", "Rohan Iyer", "Sneha Desai",
         "Karan Malhotra", "Pooja Joshi", "Arjun Nair", "Kavya Menon",
         "Rahul Verma", "Anjali Saxena", "Aditya Rao", "Ishita Bhatia",
         "Varun Chauhan", "Meera Kapoor", "Siddharth Jain",
@@ -478,8 +478,14 @@ def run_seed():
     flat_keys = list(flat_records.keys())
 
     for i, name in enumerate(resident_names):
-        email_prefix = name.lower().replace(" ", ".")
-        user = make_user(name, f"{email_prefix}@silveroaks.com", "resident")
+        if name == "Anita Sharma":
+            email = "resident@habitia.test"
+        elif name == "Karan Mehta":
+            email = "karan.mehta@habitia.test"
+        else:
+            email_prefix = name.lower().replace(" ", ".")
+            email = f"{email_prefix}@habitia.test"
+        user = make_user(name, email, "resident")
         flat = flat_records[flat_keys[i]]
         profile = ResidentProfile(
             user_id=user.user_id, flat_id=flat.flat_id,
@@ -572,7 +578,7 @@ def run_seed():
          "Strong sewage smell coming from the open drain near Block B entrance, especially in the evenings. Extremely unpleasant and unhygienic.", "medium", "open", 3),
     ]
 
-    sec_user = User.query.filter_by(email="secretary@silveroaks.com").first()
+    sec_user = User.query.filter_by(email="secretary@habitia.test").first()
     sec_user_id = sec_user.user_id
 
     for cat_name, title, desc, priority, status, days_ago in complaint_data:
@@ -616,7 +622,7 @@ def run_seed():
     from app.models.security import Visitor, VisitorPass, VisitorOTP, Courier
     from app.models.operations import StaffMember, UtilityMeterReading, WorkItem
 
-    comm1_user_id = User.query.filter_by(email="committee1@silveroaks.com").first().user_id
+    comm1_user_id = User.query.filter_by(email="committee@habitia.test").first().user_id
 
     # -- Announcements (realistic society notices) --
     announcements = [
