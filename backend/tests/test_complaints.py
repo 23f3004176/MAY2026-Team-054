@@ -66,7 +66,7 @@ def test_resident_sees_only_their_own_complaints(client, resident_headers, secon
     anita_complaints = client.get("/api/v1/complaints", headers=resident_headers).get_json()["data"]
     karan_complaints = client.get("/api/v1/complaints", headers=second_resident_headers).get_json()["data"]
 
-    assert all(c["flat_number"] == "B-1204" for c in anita_complaints)
+    assert all(c["flat_number"] == "A-101" for c in anita_complaints)
     assert all(c["flat_number"] == "A-0902" for c in karan_complaints)
     # Anita also has the demo seeded complaint, so she should have at least 2
     assert len(anita_complaints) >= 2
@@ -80,7 +80,7 @@ def test_secretary_sees_complaints_from_all_residents(client, resident_headers, 
     all_complaints = client.get("/api/v1/complaints", headers=secretary_headers).get_json()["data"]
     flats_represented = {c["flat_number"] for c in all_complaints}
 
-    assert "B-1204" in flats_represented
+    assert "A-101" in flats_represented
     assert "A-0902" in flats_represented
 
 

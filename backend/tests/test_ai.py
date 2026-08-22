@@ -19,12 +19,18 @@ import re
 import responses
 
 GEMINI_URL_PATTERN = re.compile(r"https://generativelanguage\.googleapis\.com/.*")
-
+DEEPSEEK_URL_PATTERN = re.compile(r"https://api\.deepseek\.com/.*")
 
 def _mock_gemini_text(text: str, status: int = 200):
     responses.add(
         responses.POST, GEMINI_URL_PATTERN,
         json={"candidates": [{"content": {"parts": [{"text": text}]}}]}, status=status,
+    )
+
+def _mock_deepseek_text(text: str, status: int = 200):
+    responses.add(
+        responses.POST, DEEPSEEK_URL_PATTERN,
+        json={"choices": [{"message": {"content": text}}]}, status=status,
     )
 
 
@@ -37,7 +43,7 @@ def test_chat_without_api_key_returns_503(client, resident_headers):
 
     assert resp.status_code == 503
     assert body["error"]["code"] == "AI_SERVICE_UNAVAILABLE"
-    assert "GEMINI_API_KEY" in body["error"]["message"]
+    assert "DeepSeek API key" in body["error"]["message"]
 
 
 def test_chat_missing_message_returns_400(client, resident_headers):
@@ -50,8 +56,8 @@ def test_chat_missing_message_returns_400(client, resident_headers):
 # ---------------------------------------------------------------------------
 @responses.activate
 def test_chat_with_configured_key_returns_reply(app, client, resident_headers):
-    app.config["GEMINI_API_KEY"] = "test-key"
-    _mock_gemini_text("You have 1 pending bill totalling INR 4500.00.")
+    app.config["DEEPSEEK_API_KEY"] = "test-key"
+    _mock_deepseek_text("You have 1 pending bill totalling INR 4500.00.")
 
     resp = client.post("/api/v1/ai/chat", headers=resident_headers, json={"message": "What do I owe?"})
     body = resp.get_json()
@@ -62,8 +68,8 @@ def test_chat_with_configured_key_returns_reply(app, client, resident_headers):
 
 @responses.activate
 def test_chat_surfaces_rate_limit_as_503(app, client, resident_headers):
-    app.config["GEMINI_API_KEY"] = "test-key"
-    responses.add(responses.POST, GEMINI_URL_PATTERN, json={}, status=429)
+    app.config["DEEPSEEK_API_KEY"] = "test-key"
+    responses.add(responses.POST, DEEPSEEK_URL_PATTERN, json={}, status=429)
 
     resp = client.post("/api/v1/ai/chat", headers=resident_headers, json={"message": "hi"})
     body = resp.get_json()
@@ -74,8 +80,8 @@ def test_chat_surfaces_rate_limit_as_503(app, client, resident_headers):
 
 @responses.activate
 def test_chat_handles_malformed_provider_response_as_503(app, client, resident_headers):
-    app.config["GEMINI_API_KEY"] = "test-key"
-    responses.add(responses.POST, GEMINI_URL_PATTERN, json={"unexpected": "shape"}, status=200)
+    app.config["DEEPSEEK_API_KEY"] = "test-key"
+    responses.add(responses.POST, DEEPSEEK_URL_PATTERN, json={"unexpected": "shape"}, status=200)
 
     resp = client.post("/api/v1/ai/chat", headers=resident_headers, json={"message": "hi"})
     assert resp.status_code == 503
@@ -168,8 +174,8 @@ def test_resident_cannot_view_forecast(client, resident_headers):
 # ---------------------------------------------------------------------------
 @responses.activate
 def test_financial_summary_uses_real_dashboard_data(app, client, secretary_headers):
-    app.config["GEMINI_API_KEY"] = "test-key"
-    _mock_gemini_text("The society collected steady dues this month against moderate maintenance spend.")
+    app.config["DEEPSEEK_API_KEY"] = "test-key"
+    _mock_deepseek_text("The society collected steady dues this month against moderate maintenance spend.")
 
     resp = client.post("/api/v1/ai/reports/financial-summary", headers=secretary_headers)
     body = resp.get_json()
@@ -177,17 +183,15 @@ def test_financial_summary_uses_real_dashboard_data(app, client, secretary_heade
     assert resp.status_code == 200
     assert len(body["data"]["summary"]) > 0
 
-    # The prompt actually sent to Gemini must have included real numbers,
-    # not placeholders — check the outgoing request body.
     sent_payload = json.loads(responses.calls[0].request.body)
-    prompt_text = sent_payload["contents"][0]["parts"][0]["text"]
+    prompt_text = sent_payload["messages"][0]["content"]
     assert "total_expenses" in prompt_text
 
 
 @responses.activate
 def test_mom_generation_returns_structured_json(app, client, secretary_headers):
-    app.config["GEMINI_API_KEY"] = "test-key"
-    _mock_gemini_text(json.dumps({
+    app.config["DEEPSEEK_API_KEY"] = "test-key"
+    _mock_deepseek_text(json.dumps({
         "summary": "Committee discussed the parking policy.",
         "decisions": ["Visitor parking limited to 2 hours"],
         "action_items": [{"item": "Put up new signage", "owner": "Facilities", "due": "2026-08-01"}],
