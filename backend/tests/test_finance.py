@@ -169,7 +169,7 @@ def test_paying_an_already_paid_bill_returns_409(client, resident_headers):
     assert body["error"]["code"] == "CONFLICT"
 
 
-def test_resident_cannot_pay_another_residents_bill(client, second_resident_headers):
+def test_resident_cannot_pay_another_residents_bill(client, resident_headers, second_resident_headers):
     """Bill #1 belongs to Anita (resident), not Karan (second_resident) — must 404, not 403,
     so the existence of another resident's bill ID is never confirmed."""
     resp = client.post(
