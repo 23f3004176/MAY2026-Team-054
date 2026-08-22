@@ -458,7 +458,7 @@ def run_seed():
         db.session.flush()
         return user
 
-    make_user("Vikram Singh", "secretary@habitia.test", "secretary")
+    make_user("Shantanu Koirala", "secretary@habitia.test", "secretary")
     treasurer = make_user("Neha Gupta", "treasurer@habitia.test", "treasurer")
     make_user("Ramesh Watchman", "security@habitia.test", "security")
     make_user("Suresh Gatekeeper", "security2@habitia.test", "security")
