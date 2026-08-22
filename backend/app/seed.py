@@ -518,7 +518,7 @@ def run_seed():
 
         for profile in resident_profiles:
             # Most residents pay; a few might be pending for the latest month
-            is_current = (year == date.today().year and month == date.today().month)
+            is_current = (year == 2025 and month == 12)  # Make the last seeded month act as current
             is_paid = not is_current or random.random() > 0.33
 
             bill = MaintenanceBill(

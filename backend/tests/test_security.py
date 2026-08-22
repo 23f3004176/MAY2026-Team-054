@@ -148,14 +148,14 @@ def test_resident_only_sees_own_couriers(client, resident_headers, second_reside
     )
     client.post(
         "/api/v1/couriers", headers=security_headers,
-        json={"flat_number": "A-0902", "courier_partner": "Flipkart"},
+        json={"flat_number": "A-102", "courier_partner": "Flipkart"},
     )
 
     anita_couriers = client.get("/api/v1/couriers", headers=resident_headers).get_json()["data"]
     karan_couriers = client.get("/api/v1/couriers", headers=second_resident_headers).get_json()["data"]
 
     assert all(c["flat_number"] == "A-101" for c in anita_couriers)
-    assert all(c["flat_number"] == "A-0902" for c in karan_couriers)
+    assert all(c["flat_number"] == "A-102" for c in karan_couriers)
 
 
 def test_security_can_mark_courier_collected(client, security_headers):

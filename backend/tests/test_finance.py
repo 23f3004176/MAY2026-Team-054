@@ -23,7 +23,7 @@ def test_treasurer_can_create_expense(client, treasurer_headers):
     assert resp.status_code == 201
     assert body["data"]["amount"] == 2500.75
     assert body["data"]["category_name"] in ["Maintenance", "Utilities", "Plumbing", "Housekeeping"]
-    assert body["data"]["recorded_by_name"] == "Meera Nair"
+    assert body["data"]["recorded_by_name"] == "Neha Gupta"
 
 
 def test_expense_defaults_to_not_ai_categorized(client, treasurer_headers):
