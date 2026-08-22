@@ -11,6 +11,7 @@ Habitia (Team-054 / CosTan) — Milestone 3, Sprint 1.
 import os
 import tempfile
 from datetime import timedelta
+
 from dotenv import load_dotenv
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
