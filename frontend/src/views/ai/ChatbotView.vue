@@ -21,7 +21,9 @@ const suggestions = [
   'How do I pre-approve a visitor?',
   'What complaints are open?',
   'When is the AGM?',
-  'Clubhouse timings?',
+  // No amenity timings exist in the data model, so that chip only ever led to
+  // a dead end; announcements are something the assistant can actually answer.
+  'What was the last announcement?',
 ]
 
 async function send(text) {
