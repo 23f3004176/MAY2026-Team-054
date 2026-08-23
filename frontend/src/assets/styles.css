@@ -222,6 +222,42 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   animation: status-in 0.18s ease;
 }
 
+/* ===== AI prose (rendered Markdown from AI replies/summaries) ===== */
+.ai-prose > *:first-child { margin-top: 0; }
+.ai-prose > *:last-child { margin-bottom: 0; }
+.ai-prose p { margin: 0 0 8px; }
+.ai-prose ul, .ai-prose ol { margin: 0 0 8px; padding-left: 20px; }
+.ai-prose ul { list-style: disc; }
+.ai-prose ol { list-style: decimal; }
+.ai-prose li { margin: 2px 0; }
+.ai-prose h4, .ai-prose h5, .ai-prose h6 { margin: 10px 0 6px; font-size: 0.95rem; color: var(--c-text); }
+.ai-prose strong { font-weight: 700; color: inherit; }
+.ai-prose a { color: var(--c-primary); text-decoration: underline; }
+.ai-prose code {
+  border-radius: 5px;
+  padding: 1px 5px;
+  background: var(--c-surface-muted);
+  color: var(--c-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+}
+.ai-prose pre {
+  margin: 0 0 8px;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--c-surface-muted);
+}
+.ai-prose pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre;
+}
+
 /* fade */
 .fade-enter-active, .fade-leave-active { transition: opacity .18s; }
 .fade-enter-from, .fade-leave-to { opacity: 0; }

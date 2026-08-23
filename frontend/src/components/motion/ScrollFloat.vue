@@ -20,7 +20,9 @@ const props = defineProps({
 const root = ref(null)
 let tween
 
-const chars = computed(() => props.text.split(''))
+// Same rule as SplitText: keep characters grouped inside per-word
+// wrappers so a heading never wraps mid-word.
+const words = computed(() => (props.text ? props.text.split(' ').map((w) => Array.from(w)) : []))
 
 function killTween() {
   tween?.scrollTrigger?.kill()
@@ -72,13 +74,15 @@ onBeforeUnmount(killTween)
 <template>
   <component :is="as" ref="root" class="scroll-float" :aria-label="text" v-bind="$attrs">
     <span class="scroll-float__text" aria-hidden="true">
-      <span
-        v-for="(char, index) in chars"
-        :key="`${char}-${index}`"
-        class="scroll-float__char"
-      >
-        {{ char === ' ' ? '\u00A0' : char }}
-      </span>
+      <template v-for="(word, wordIndex) in words" :key="`w-${wordIndex}`">
+        <span class="scroll-float__word">
+          <span
+            v-for="(char, index) in word"
+            :key="`${char}-${index}`"
+            class="scroll-float__char"
+          >{{ char }}</span>
+        </span><template v-if="wordIndex < words.length - 1">{{ ' ' }}</template>
+      </template>
     </span>
   </component>
 </template>
@@ -91,6 +95,11 @@ onBeforeUnmount(killTween)
 .scroll-float__text {
   display: inline-block;
   line-height: inherit;
+}
+
+.scroll-float__word {
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .scroll-float__char {

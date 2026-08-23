@@ -2,6 +2,7 @@
 import { nextTick, onMounted, ref } from 'vue'
 import { gsap } from 'gsap'
 import { apiRequest } from '@/services/api'
+import { renderMarkdown } from '@/utils/markdown'
 import PageHeader from '@/components/PageHeader.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
 
@@ -94,7 +95,13 @@ onMounted(() => {
           <span v-if="message.from === 'bot'" class="msg-avatar">
             <IconSymbol name="assistant" :size="15" />
           </span>
-          <div class="bubble">{{ message.text }}</div>
+          <!-- Bot replies arrive as Markdown; renderMarkdown escapes first, so this is safe. -->
+          <div
+            v-if="message.from === 'bot'"
+            class="bubble ai-prose"
+            v-html="renderMarkdown(message.text)"
+          ></div>
+          <div v-else class="bubble">{{ message.text }}</div>
         </div>
         <div v-if="typing" class="msg bot" role="status">
           <span class="msg-avatar"><IconSymbol name="assistant" :size="15" /></span>
@@ -216,6 +223,9 @@ onMounted(() => {
 }
 
 .bubble {
+  /* min-width:0 so a wide code block scrolls inside the bubble instead of
+     stretching it past max-width (flex items default to min-width:auto). */
+  min-width: 0;
   max-width: min(78%, 680px);
   border-radius: 16px;
   padding: 11px 14px;

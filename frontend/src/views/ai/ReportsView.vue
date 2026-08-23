@@ -4,6 +4,7 @@ import { gsap } from 'gsap'
 import { useDataStore } from '@/stores/data'
 import { apiRequest } from '@/services/api'
 import { inr } from '@/utils/format'
+import { renderMarkdown } from '@/utils/markdown'
 import PageHeader from '@/components/PageHeader.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
 
@@ -179,7 +180,8 @@ onMounted(() => {
 
         <div class="summary-note">
           <IconSymbol name="pin" :size="16" />
-          {{ generatedSummary }}
+          <!-- Model prose: renderMarkdown escapes before formatting. -->
+          <div class="ai-prose" v-html="renderMarkdown(generatedSummary)"></div>
         </div>
       </div>
     </section>
@@ -217,7 +219,7 @@ onMounted(() => {
             </button>
           </div>
         </div>
-        <p class="mom-summary">{{ mom.summary }}</p>
+        <div class="mom-summary ai-prose" v-html="renderMarkdown(mom.summary)"></div>
 
         <div class="mom-section">
           <h4><IconSymbol name="decisions" :size="16" /> Decisions</h4>
@@ -257,12 +259,22 @@ onMounted(() => {
 .notice-strip,
 .report-head,
 .report-head p,
-.summary-note,
 .mom-section h4,
 .output-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.summary-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.summary-note svg {
+  flex: none;
+  margin-top: 2px;
 }
 
 .reports-pill {

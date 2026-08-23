@@ -24,16 +24,20 @@ let observer
 let tween
 let completed = false
 
-const segments = computed(() => {
-  if (!props.text) return []
-  if (props.splitType.includes('words') && !props.splitType.includes('chars')) {
-    return props.text.split(' ')
-  }
-  return props.text.split('')
-})
-
-const shouldAddWordSpace = computed(() =>
+const splitByWordOnly = computed(() =>
   props.splitType.includes('words') && !props.splitType.includes('chars'))
+
+// Words stay whole: each word is one nowrap wrapper holding its animated
+// segments, so a line can only break on the real spaces rendered between
+// wrappers. Splitting straight to characters lets the browser wrap
+// mid-word ("Society wor / kspaces"). Split on the literal space only —
+// \s would also match the NBSP authors use to glue two words together.
+const words = computed(() => {
+  if (!props.text) return []
+  return props.text.split(' ').map((word) => (
+    splitByWordOnly.value ? [word] : Array.from(word)
+  ))
+})
 
 function killMotion() {
   observer?.disconnect()
@@ -110,14 +114,15 @@ onBeforeUnmount(killMotion)
     :aria-label="text"
     v-bind="$attrs"
   >
-    <span
-      v-for="(segment, index) in segments"
-      :key="`${segment}-${index}`"
-      class="split-text__segment"
-      aria-hidden="true"
-    >
-      {{ segment === ' ' ? '\u00A0' : segment }}<template v-if="shouldAddWordSpace && index < segments.length - 1">&nbsp;</template>
-    </span>
+    <template v-for="(word, wordIndex) in words" :key="`w-${wordIndex}`">
+      <span class="split-text__word" aria-hidden="true">
+        <span
+          v-for="(segment, index) in word"
+          :key="`${segment}-${index}`"
+          class="split-text__segment"
+        >{{ segment }}</span>
+      </span><template v-if="wordIndex < words.length - 1">{{ ' ' }}</template>
+    </template>
   </component>
 </template>
 
@@ -127,6 +132,11 @@ onBeforeUnmount(killMotion)
   overflow: hidden;
   white-space: normal;
   word-wrap: break-word;
+}
+
+.split-text__word {
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .split-text__segment {
