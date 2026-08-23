@@ -82,12 +82,9 @@ def chat(message: str, user) -> str:
         "Keep answers under 4 sentences.\n\nFacts:\n" + "\n".join(f"- {line}" for line in context_lines)
     )
 
-    try:
-        return ai_client.generate_text(
-            prompt=message, system_instruction=system_instruction, max_output_tokens=300, feature="chat"
-        )
-    except AIServiceUnavailableError:
-        return "I'm sorry, my AI backend is temporarily overloaded due to high demand. Please try again later."
+    return ai_client.generate_text(
+        prompt=message, system_instruction=system_instruction, max_output_tokens=300, feature="chat"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -235,15 +232,7 @@ def financial_summary() -> str:
         "housing society, based on these real figures. Do not invent any numbers not given below. "
         f"Data: {json.dumps(dashboard)}"
     )
-    try:
-        return ai_client.generate_text(prompt=prompt, max_output_tokens=400, feature="reports")
-    except AIServiceUnavailableError:
-        return (
-            "AI is temporarily overloaded, falling back to local text: "
-            f"The society has collected {dashboard['collection_stats']['collected']} "
-            f"and has {dashboard['total_expenses']} in expenses. "
-            f"There are {dashboard['collection_stats']['defaulters']} defaulters."
-        )
+    return ai_client.generate_text(prompt=prompt, max_output_tokens=400, feature="financial_report")
 
 
 def generate_mom(notes: str) -> dict:
@@ -257,16 +246,5 @@ def generate_mom(notes: str) -> dict:
         "Base this entirely on the notes given — do not invent decisions, owners, or attendees not mentioned.\n\n"
         f"Notes:\n{notes}"
     )
-    try:
-        raw_text = ai_client.generate_text(prompt=prompt, max_output_tokens=800, feature="reports")
-        return _parse_json_loose(raw_text)
-    except AIServiceUnavailableError:
-        # Graceful fallback when the free-tier AI is overloaded
-        return {
-            "summary": "AI is temporarily overloaded. This is a local fallback summary.",
-            "decisions": ["Accept the agency's two-day extension for the video asset."],
-            "action_items": [
-                {"item": "Follow up with agency daily", "owner": "David", "due": "2026-08-25"},
-                {"item": "Update calendar invites for all-hands sync", "owner": "Sarah", "due": "2026-08-20"}
-            ]
-        }
+    raw_text = ai_client.generate_text(prompt=prompt, max_output_tokens=800, feature="mom")
+    return _parse_json_loose(raw_text)

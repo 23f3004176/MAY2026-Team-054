@@ -28,4 +28,24 @@ def init_db():
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
+    
+    # Auto-seed the database if it's empty (for local dev without Docker)
+    with app.app_context():
+        from app.models import User
+        from sqlalchemy.exc import OperationalError
+        try:
+            if User.query.count() == 0:
+                print("Database is empty, auto-seeding...")
+                from app.seed import run_seed
+                db.create_all()
+                run_seed()
+                print("Auto-seed complete.")
+        except OperationalError:
+            # Table doesn't exist yet
+            print("Database not initialized, auto-seeding...")
+            from app.seed import run_seed
+            db.create_all()
+            run_seed()
+            print("Auto-seed complete.")
+            
     app.run(host="0.0.0.0", port=port, debug=app.config.get("DEBUG", False))

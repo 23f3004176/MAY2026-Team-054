@@ -1,27 +1,9 @@
 """
-Thin client for Google's Gemini API (free tier) — Epic 6, Sprint 2.
+Dual AI client:
+- DeepSeek API for text features (Chatbot, Reports, MoM)
+- Google Gemini API for vision features (Receipt Scanner)
 
-Why Gemini: it has a genuinely free tier (no credit card, no expiration —
-Flash/Flash-Lite models as of 2026), it's already named in the course's
-suggested GenAI stack, and it's multimodal, so one API key covers both the
-chatbot (text) and the receipt scanner (vision) instead of needing two
-providers.
-
-Why plain `requests` instead of the official SDK: one dependency, no SDK
-version churn, and the REST contract is simple enough (POST a JSON body,
-get JSON back) that a thin wrapper is easier to audit and unit-test than a
-generated client.
-
-Every public function raises AIServiceUnavailableError (503) on any
-failure — missing key, network error, rate limit, or a response shape we
-don't recognise — so a caller never has to distinguish "Gemini is down"
-from "Gemini is misconfigured"; both mean the same thing to the rest of
-the app: this one feature is temporarily unavailable, nothing else is
-affected.
-
-Swapping providers later (Groq, HuggingFace, etc.) means touching only
-this file — every route calls generate_text()/generate_from_image(), never
-the HTTP layer directly.
+Every public function raises AIServiceUnavailableError (503) on any failure.
 """
 import base64
 import logging
@@ -31,87 +13,123 @@ from flask import current_app
 
 from app.utils.errors import AIServiceUnavailableError
 
-_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+_DEEPSEEK_API_BASE = "https://api.deepseek.com"
+_GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+
 logger = logging.getLogger("habitia.ai_client")
 
 
-def _endpoint() -> str:
-    model = current_app.config["GEMINI_MODEL"]
-    logger.info("Gemini model resolved to: %s", model)
-    return f"{_API_BASE}/{model}:generateContent"
-
-
-def _post(payload: dict, feature: str = "default") -> dict:
-    key_env = f"GEMINI_API_KEY_{feature.upper()}"
-    api_key = current_app.config.get(key_env) or current_app.config.get("GEMINI_API_KEY")
+def _post_deepseek(payload: dict) -> dict:
+    api_key = current_app.config.get("DEEPSEEK_API_KEY")
     if not api_key:
-        raise AIServiceUnavailableError(
-            f"AI features require {key_env} or GEMINI_API_KEY to be configured (see .env.example). "
-            "Get a free key with no credit card at https://aistudio.google.com."
-        )
+        raise AIServiceUnavailableError("DeepSeek API key is not configured in the environment.")
+    
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json"
+    }
 
     try:
         response = requests.post(
-            _endpoint(),
-            params={"key": api_key},
+            f"{_DEEPSEEK_API_BASE}/chat/completions",
+            headers=headers,
             json=payload,
-            timeout=current_app.config["GEMINI_TIMEOUT_SECONDS"],
+            timeout=current_app.config.get("GEMINI_TIMEOUT_SECONDS", 30),
         )
     except requests.exceptions.RequestException as exc:
-        raise AIServiceUnavailableError(f"Could not reach the AI provider: {exc}") from exc
+        raise AIServiceUnavailableError(f"Could not reach DeepSeek API: {exc}") from exc
 
     if response.status_code == 429:
         raise AIServiceUnavailableError(
-            "The AI provider's free-tier rate limit was hit. Wait a minute and try again."
+            "DeepSeek API rate limit was hit. Wait a minute and try again."
         )
     if response.status_code == 401 or response.status_code == 403:
-        raise AIServiceUnavailableError("The configured GEMINI_API_KEY was rejected by the provider.")
-    if response.status_code == 404:
-        raise AIServiceUnavailableError(
-            "The configured GEMINI_MODEL is not available to this API key "
-            "(the model may have been retired for new keys). "
-            "Set GEMINI_MODEL=gemini-flash-latest in backend/.env and restart."
-        )
+        raise AIServiceUnavailableError(f"The configured DeepSeek API key was rejected: {response.text}")
     if response.status_code != 200:
         raise AIServiceUnavailableError(
-            f"AI provider returned an unexpected status ({response.status_code})."
+            f"DeepSeek returned an unexpected status ({response.status_code}): {response.text}"
         )
 
     try:
         return response.json()
     except ValueError as exc:
-        raise AIServiceUnavailableError("AI provider returned a response that wasn't valid JSON.") from exc
+        raise AIServiceUnavailableError("DeepSeek returned a response that wasn't valid JSON.") from exc
 
 
-def _extract_text(response_json: dict) -> str:
+def _post_gemini(payload: dict, feature: str = "default") -> dict:
+    if feature == "financial_report":
+        api_key = "AQ.Ab8RN6KvW0SHl5MlwseRwq7wevdxoHArT8tqjfL87x4ZqgJ6SQ"
+    else:
+        # Default/receipt scanner
+        api_key = "AQ.Ab8RN6JCNoUlwPA7yDKRXUyeLVCeid27kDlSDSZIaOprmiBuDA"
+
+    model = current_app.config.get("GEMINI_MODEL", "gemini-flash-latest")
+    endpoint = f"{_GEMINI_API_BASE}/{model}:generateContent"
+
     try:
-        candidates = response_json["candidates"]
-        if not candidates:
-            raise AIServiceUnavailableError("AI provider returned no candidates (likely a safety block).")
-        parts = candidates[0]["content"]["parts"]
-        return "".join(p.get("text", "") for p in parts).strip()
-    except (KeyError, IndexError, TypeError) as exc:
-        raise AIServiceUnavailableError("AI provider response shape was not what was expected.") from exc
+        response = requests.post(
+            endpoint,
+            params={"key": api_key},
+            json=payload,
+            timeout=current_app.config.get("GEMINI_TIMEOUT_SECONDS", 30),
+        )
+    except requests.exceptions.RequestException as exc:
+        raise AIServiceUnavailableError(f"Could not reach Gemini API: {exc}") from exc
+
+    if response.status_code == 429:
+        raise AIServiceUnavailableError(
+            "Gemini free-tier rate limit was hit. Wait a minute and try again."
+        )
+    if response.status_code == 401 or response.status_code == 403:
+        raise AIServiceUnavailableError(f"The configured Gemini API key was rejected: {response.text}")
+    if response.status_code == 404:
+        raise AIServiceUnavailableError(
+            "The configured GEMINI_MODEL is not available to this API key."
+        )
+    if response.status_code != 200:
+        raise AIServiceUnavailableError(
+            f"Gemini returned an unexpected status ({response.status_code}): {response.text}"
+        )
+
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise AIServiceUnavailableError("Gemini returned a response that wasn't valid JSON.") from exc
 
 
 def generate_text(prompt: str, system_instruction: str | None = None, temperature: float = 0.4,
                    max_output_tokens: int = 1024, feature: str = "default") -> str:
-    """Plain text generation — used by the chatbot and the reports/MoM endpoints."""
-    payload = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": temperature, "maxOutputTokens": max_output_tokens},
-    }
+    """Plain text generation.
+    Routes all text generation (Chatbot, MoM, Financial Report) to DeepSeek."""
+    
+    messages = []
     if system_instruction:
-        payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+        messages.append({"role": "system", "content": system_instruction})
+    messages.append({"role": "user", "content": prompt})
+    
+    payload = {
+        "model": "deepseek-chat",
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_output_tokens,
+    }
 
-    return _extract_text(_post(payload, feature=feature))
+    response_json = _post_deepseek(payload)
+    
+    try:
+        choices = response_json.get("choices", [])
+        if not choices:
+            raise AIServiceUnavailableError("DeepSeek returned no choices.")
+        return choices[0]["message"]["content"].strip()
+    except (KeyError, IndexError, TypeError) as exc:
+        raise AIServiceUnavailableError(f"DeepSeek response shape was not what was expected: {exc}") from exc
 
 
 def generate_from_image(image_bytes: bytes, mime_type: str, prompt: str,
                          system_instruction: str | None = None, max_output_tokens: int = 1024,
                          feature: str = "default") -> str:
-    """Vision generation — used by the receipt scanner. `mime_type` must be
-    one Gemini accepts (image/jpeg, image/png, image/webp, ...)."""
+    """Vision generation — used by the receipt scanner.
+    Uses Google Gemini, since it supports multimodal."""
     encoded = base64.b64encode(image_bytes).decode("ascii")
     payload = {
         "contents": [
@@ -128,4 +146,14 @@ def generate_from_image(image_bytes: bytes, mime_type: str, prompt: str,
     if system_instruction:
         payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
-    return _extract_text(_post(payload, feature=feature))
+    response_json = _post_gemini(payload, feature=feature)
+    
+    try:
+        candidates = response_json.get("candidates", [])
+        if not candidates:
+            raise AIServiceUnavailableError("Gemini returned no candidates (likely a safety block).")
+        parts = candidates[0]["content"]["parts"]
+        return "".join(p.get("text", "") for p in parts).strip()
+    except (KeyError, IndexError, TypeError) as exc:
+        raise AIServiceUnavailableError(f"Gemini response shape was not what was expected: {exc}") from exc
+

@@ -13,7 +13,7 @@ const auth = useAuthStore()
 const pageRef = ref(null)
 const canPost = computed(() => [ROLES.SECRETARY, ROLES.COMMITTEE].includes(auth.role))
 const showAdd = ref(false)
-const form = ref({ title: '', body: '' })
+const form = ref({ title: '', body: '', pinned: false })
 const touched = ref({ title: false, body: false })
 const success = ref('')
 const busy = ref(false)
@@ -29,7 +29,7 @@ const formErrors = computed(() => ({
 const hasErrors = computed(() => Object.values(formErrors.value).some(Boolean))
 
 function openPost() {
-  form.value = { title: '', body: '' }
+  form.value = { title: '', body: '', pinned: false }
   touched.value = { title: false, body: false }
   success.value = ''
   editing.value = null
@@ -37,7 +37,7 @@ function openPost() {
 }
 
 function openEdit(item) {
-  form.value = { title: item.title, body: item.body }
+  form.value = { title: item.title, body: item.body, pinned: item.pinned || false }
   touched.value = { title: false, body: false }
   success.value = ''
   editing.value = item
@@ -50,7 +50,11 @@ async function post() {
 
   busy.value = true
   try {
-    const payload = { title: form.value.title.trim(), body: form.value.body.trim() }
+    const payload = { 
+      title: form.value.title.trim(), 
+      body: form.value.body.trim(),
+      pinned: form.value.pinned
+    }
     if (editing.value) {
       await data.updateAnnouncement(editing.value.id, payload)
       success.value = 'Announcement updated for residents.'
@@ -58,7 +62,7 @@ async function post() {
       await data.addAnnouncement(payload)
       success.value = 'Announcement published for residents.'
     }
-    form.value = { title: '', body: '' }
+    form.value = { title: '', body: '', pinned: false }
     touched.value = { title: false, body: false }
     editing.value = null
   } finally {
@@ -184,6 +188,11 @@ onMounted(async () => {
         ></textarea>
       </label>
       <p id="announcement-body-error" v-if="formErrors.body" class="field-error">{{ formErrors.body }}</p>
+
+      <label class="field-checkbox" style="margin-bottom: 20px;">
+        <input type="checkbox" v-model="form.pinned" />
+        <span>Pin to top of board</span>
+      </label>
 
       <button class="btn btn-primary btn-block" type="button" :disabled="busy" @click="post">
         {{ busy ? 'Saving...' : editing ? 'Save announcement' : 'Publish to residents' }}
@@ -341,6 +350,22 @@ onMounted(async () => {
   color: var(--c-success);
   font-size: 0.86rem;
   font-weight: 700;
+}
+
+.field-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--c-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.field-checkbox input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--c-primary);
+  cursor: pointer;
 }
 
 .empty-state {

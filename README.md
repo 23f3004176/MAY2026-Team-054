@@ -110,7 +110,8 @@ Every seeded account shares the password **`Habitia@123`**.
 
 ### Docker (recommended)
 
-Spins up the frontend, backend, Postgres, Redis, and both Celery processes in one command.
+Spins up the frontend, backend, Redis, and both Celery processes in one command.
+The database is **automatically seeded** on first run — no separate seed step needed.
 
 ```bash
 git clone https://github.com/23f3004176/MAY2026-Team-054.git
@@ -126,8 +127,6 @@ docker-compose -f backend/docker-compose.yml up --build -d
 | Frontend | http://localhost:5173 |
 | Backend API | http://localhost:5000/api/v1 |
 | Swagger UI | http://localhost:5000/api/docs |
-
-> The Docker Compose frontend service runs Vite's dev server (hot reload, convenient for local evaluation) rather than a production static build — see [Production readiness](#production-readiness--honest-assessment) below before deploying it as-is.
 
 ### Manual setup
 
@@ -224,7 +223,7 @@ Habitia is **substantially more than a classroom prototype**: it has a real JWT 
 | --- | --- | --- |
 | Database schema changes | Flask-Migrate (Alembic) is wired — run `flask db migrate` + `flask db upgrade` to evolve the schema safely | Generate and review a migration before each deploy |
 | CORS | Wide open (`origins: "*"`) in `app/__init__.py` | Restrict to the deployed frontend's real origin |
-| Frontend Docker image | Runs `npm run dev` (Vite dev server) | Build a static bundle (`npm run build`) and serve it via nginx/Caddy behind TLS |
+| Frontend Docker image | Fully production-ready | Uses a multi-stage build (`npm run build`) and serves via Nginx on port 80 |
 | Login throttling | Rate limiting exists for AI chat only | Extend the existing Redis-backed limiter to `/auth/login` to blunt brute-force attempts |
 | Bulk data import | No CSV/bulk-import endpoint for historical bills/expenses | Fine for a fresh society; needed for a mid-year migration |
 | Admin UI for onboarding | Real flat/user setup is API-only (curl/Postman) today | A "Manage Flats / Users" screen for the Secretary role |

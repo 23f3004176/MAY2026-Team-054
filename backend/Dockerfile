@@ -5,24 +5,18 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# System deps: psycopg2 needs libpq at runtime; build-essential only for
-# the pip install step, then removed to keep the image small.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 \
-    && rm -rf /var/lib/apt/lists/*
-
 COPY requirements.txt .
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential libpq-dev \
-    && pip install --no-cache-dir -r requirements.txt \
-    && apt-get purge -y --auto-remove build-essential libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN mkdir -p instance/uploads/documents
+RUN mkdir -p instance/uploads/documents \
+    && chmod +x entrypoint.sh
 
 EXPOSE 5000
 
-# Default: the web process. docker-compose.yml overrides this for the
-# celery_worker and celery_beat services.
+# The entrypoint auto-seeds the DB on first run (web process only),
+# then exec's the CMD below. Celery services override CMD but still
+# go through the entrypoint (which detects celery and skips seeding).
+ENTRYPOINT ["./entrypoint.sh"]
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "--timeout", "60", "run:app"]

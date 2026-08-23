@@ -120,13 +120,13 @@ def test_security_can_log_courier_for_known_flat(client, security_headers):
     resp = client.post(
         "/api/v1/couriers",
         headers=security_headers,
-        json={"flat_number": "B-1204", "courier_partner": "Amazon", "tracking_number": "TRK-999"},
+        json={"flat_number": "A-101", "courier_partner": "Amazon", "tracking_number": "TRK-999"},
     )
     body = resp.get_json()
 
     assert resp.status_code == 201
     assert body["data"]["status"] == "at-gate"
-    assert body["data"]["flat_number"] == "B-1204"
+    assert body["data"]["flat_number"] == "A-101"
 
 
 def test_log_courier_for_unknown_flat_returns_400(client, security_headers):
@@ -144,24 +144,24 @@ def test_log_courier_for_unknown_flat_returns_400(client, security_headers):
 def test_resident_only_sees_own_couriers(client, resident_headers, second_resident_headers, security_headers):
     client.post(
         "/api/v1/couriers", headers=security_headers,
-        json={"flat_number": "B-1204", "courier_partner": "Amazon"},
+        json={"flat_number": "A-101", "courier_partner": "Amazon"},
     )
     client.post(
         "/api/v1/couriers", headers=security_headers,
-        json={"flat_number": "A-0902", "courier_partner": "Flipkart"},
+        json={"flat_number": "A-102", "courier_partner": "Flipkart"},
     )
 
     anita_couriers = client.get("/api/v1/couriers", headers=resident_headers).get_json()["data"]
     karan_couriers = client.get("/api/v1/couriers", headers=second_resident_headers).get_json()["data"]
 
-    assert all(c["flat_number"] == "B-1204" for c in anita_couriers)
-    assert all(c["flat_number"] == "A-0902" for c in karan_couriers)
+    assert all(c["flat_number"] == "A-101" for c in anita_couriers)
+    assert all(c["flat_number"] == "A-102" for c in karan_couriers)
 
 
 def test_security_can_mark_courier_collected(client, security_headers):
     create_resp = client.post(
         "/api/v1/couriers", headers=security_headers,
-        json={"flat_number": "B-1204", "courier_partner": "Amazon"},
+        json={"flat_number": "A-101", "courier_partner": "Amazon"},
     )
     courier_id = create_resp.get_json()["data"]["courier_id"]
 
@@ -173,7 +173,7 @@ def test_security_can_mark_courier_collected(client, security_headers):
 def test_collecting_already_collected_courier_returns_409(client, security_headers):
     create_resp = client.post(
         "/api/v1/couriers", headers=security_headers,
-        json={"flat_number": "B-1204", "courier_partner": "Amazon"},
+        json={"flat_number": "A-101", "courier_partner": "Amazon"},
     )
     courier_id = create_resp.get_json()["data"]["courier_id"]
 
@@ -262,13 +262,13 @@ def test_security_can_log_walkin_visitor_already_verified(client, security_heade
     resp = client.post(
         "/api/v1/visitor-passes/walk-in",
         headers=security_headers,
-        json={"flat_number": "B-1204", "visitor_name": "Courier for signature", "purpose": "Delivery signature"},
+        json={"flat_number": "A-101", "visitor_name": "Courier for signature", "purpose": "Delivery signature"},
     )
     body = resp.get_json()
 
     assert resp.status_code == 201
     assert body["data"]["status"] == "verified"
-    assert body["data"]["flat_number"] == "B-1204"
+    assert body["data"]["flat_number"] == "A-101"
 
 
 def test_walkin_visitor_for_unknown_flat_returns_400(client, security_headers):
@@ -284,7 +284,7 @@ def test_resident_cannot_log_walkin_visitor(client, resident_headers):
     resp = client.post(
         "/api/v1/visitor-passes/walk-in",
         headers=resident_headers,
-        json={"flat_number": "B-1204", "visitor_name": "Someone", "purpose": "Visit"},
+        json={"flat_number": "A-101", "visitor_name": "Someone", "purpose": "Visit"},
     )
     assert resp.status_code == 403
 

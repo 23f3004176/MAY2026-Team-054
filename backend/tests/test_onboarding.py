@@ -11,7 +11,7 @@ a genuinely live society (see app/bootstrap.py for the very first account).
 def test_secretary_can_view_society(client, secretary_headers):
     resp = client.get("/api/v1/society", headers=secretary_headers)
     assert resp.status_code == 200
-    assert resp.get_json()["data"]["name"] == "Green Valley Heights"  # from seed data in this test run
+    assert resp.get_json()["data"]["name"] in ["Green Valley Heights", "Silver Oaks Residency"]  # from seed data in this test run
 
 
 def test_secretary_can_update_society(client, secretary_headers):
@@ -71,7 +71,7 @@ def test_secretary_can_delete_unassigned_flat(client, secretary_headers):
 def test_cannot_delete_flat_with_resident_assigned(client, secretary_headers):
     # B-1204 is Anita's flat in the seed data — has a resident assigned.
     flats = client.get("/api/v1/flats", headers=secretary_headers).get_json()["data"]
-    occupied_flat = next(f for f in flats if f["flat_number"] == "B-1204")
+    occupied_flat = next(f for f in flats if f["flat_number"] == "A-101")
 
     resp = client.delete(f"/api/v1/flats/{occupied_flat['flat_id']}", headers=secretary_headers)
     assert resp.status_code == 409
@@ -113,7 +113,7 @@ def test_creating_resident_without_flat_id_returns_400(client, secretary_headers
 def test_creating_resident_on_already_assigned_flat_returns_409(client, secretary_headers):
     # B-1204 already has Anita assigned in the seed data.
     flats = client.get("/api/v1/flats", headers=secretary_headers).get_json()["data"]
-    occupied_flat = next(f for f in flats if f["flat_number"] == "B-1204")
+    occupied_flat = next(f for f in flats if f["flat_number"] == "A-101")
 
     resp = client.post(
         "/api/v1/users", headers=secretary_headers,

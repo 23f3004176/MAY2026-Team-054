@@ -15,15 +15,13 @@ services:
     build:
       context: ../frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:5000/api/v1
     ports:
-      - "5173:5173"
-    environment:
-      VITE_API_BASE_URL: http://localhost:5000/api/v1
+      - "5173:80"
     depends_on:
-      - backend
-    volumes:
-      - ../frontend:/app
-      - frontend_node_modules:/app/node_modules
+      backend:
+        condition: service_healthy
 
   backend:
     build: .
@@ -33,7 +31,7 @@ services:
       - .env
     environment:
       APP_ENV: production
-      DATABASE_URL: sqlite:////app/instance/habitia_dev.db
+      DATABASE_URL: sqlite:////app/instance/habitia.db
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
       REDIS_URL: redis://redis:6379/2
@@ -42,7 +40,13 @@ services:
         condition: service_healthy
     volumes:
       - uploads_data:/app/instance/uploads
-      - instance_data:/app/instance
+      - sqlite_data:/app/instance
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
 
   celery_worker:
     build: .
@@ -51,16 +55,18 @@ services:
       - .env
     environment:
       APP_ENV: production
-      DATABASE_URL: sqlite:////app/instance/habitia_dev.db
+      DATABASE_URL: sqlite:////app/instance/habitia.db
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
       REDIS_URL: redis://redis:6379/2
     depends_on:
+      backend:
+        condition: service_healthy
       redis:
         condition: service_healthy
     volumes:
       - uploads_data:/app/instance/uploads
-      - instance_data:/app/instance
+      - sqlite_data:/app/instance
 
   celery_beat:
     build: .
@@ -69,19 +75,18 @@ services:
       - .env
     environment:
       APP_ENV: production
-      DATABASE_URL: sqlite:////app/instance/habitia_dev.db
+      DATABASE_URL: sqlite:////app/instance/habitia.db
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
       REDIS_URL: redis://redis:6379/2
     depends_on:
+      backend:
+        condition: service_healthy
       redis:
         condition: service_healthy
-    volumes:
-      - uploads_data:/app/instance/uploads
-      - instance_data:/app/instance
 
 volumes:
-  instance_data:
   redis_data:
   uploads_data:
+  sqlite_data:
   frontend_node_modules:
