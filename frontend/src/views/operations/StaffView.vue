@@ -90,7 +90,7 @@ onMounted(async () => {
 
     <section class="staff-hero" data-reveal>
       <div>
-        <span class="staff-pill">
+        <span class="eyebrow">
           <IconSymbol name="staff" :size="16" />
           Daily roster
         </span>
@@ -109,7 +109,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <div v-if="attendanceNotice" class="notice-strip" role="status" data-reveal>
+    <div v-if="attendanceNotice" class="notice-strip success" role="status" data-reveal>
       <IconSymbol name="success" :size="18" />
       {{ attendanceNotice }}
     </div>
@@ -147,7 +147,7 @@ onMounted(async () => {
     </section>
 
     <AppModal v-if="showAdd" title="Add staff member" @close="showAdd = false">
-      <div v-if="success" class="success-strip" role="status">
+      <div v-if="success" class="notice-strip success" role="status">
         <IconSymbol name="success" :size="18" />
         {{ success }}
       </div>
@@ -218,30 +218,15 @@ onMounted(async () => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.staff-pill,
-.staff-meta,
-.notice-strip,
-.success-strip {
+.staff-meta {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.notice-strip.error {
-  background: var(--c-danger-soft);
-  color: var(--c-danger);
-}
-
-.staff-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .staff-hero h2 {
@@ -269,7 +254,7 @@ onMounted(async () => {
 
 .staff-stats div {
   min-height: 86px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -284,16 +269,6 @@ onMounted(async () => {
   margin-top: 12px;
   font-size: 1.55rem;
   font-variant-numeric: tabular-nums;
-}
-
-.notice-strip,
-.success-strip {
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-success-soft);
-  color: var(--c-success);
-  font-size: 0.86rem;
-  font-weight: 700;
 }
 
 .staff-row {
@@ -327,10 +302,6 @@ onMounted(async () => {
   color: var(--c-danger);
   font-size: 0.82rem;
   font-weight: 700;
-}
-
-.success-strip {
-  margin-bottom: 14px;
 }
 
 @media (min-width: 760px) {

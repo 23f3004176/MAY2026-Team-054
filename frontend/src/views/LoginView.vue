@@ -362,7 +362,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 22px;
   justify-content: space-between;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 24px;
   min-height: 430px;
   color: white;
@@ -402,7 +402,7 @@ onMounted(() => {
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   color: var(--c-accent);
   background: rgba(255,255,255,0.1);
 }
@@ -419,7 +419,7 @@ onMounted(() => {
   align-items: center;
   gap: 7px;
   width: fit-content;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.78rem;
   font-weight: 800;
 }
@@ -447,7 +447,7 @@ onMounted(() => {
 
 .ops-board {
   width: min(100%, 540px);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 14px;
   background: rgba(255,255,255,0.1);
 }
@@ -479,7 +479,7 @@ onMounted(() => {
 
 .ops-row {
   min-height: 58px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 10px;
   background: rgba(255,255,255,0.1);
 }
@@ -490,7 +490,7 @@ onMounted(() => {
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   color: white;
 }
 
@@ -532,7 +532,7 @@ onMounted(() => {
   max-width: 520px;
   margin: 0 auto;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
   background: var(--c-surface);
   box-shadow: 0 6px 14px rgba(20, 24, 50, 0.08);
@@ -565,7 +565,7 @@ onMounted(() => {
   gap: 12px;
   align-items: start;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--c-surface-muted);
 }
 
@@ -582,7 +582,7 @@ onMounted(() => {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 10px 12px;
   background: var(--c-danger-soft);
   color: var(--c-danger);
@@ -595,7 +595,7 @@ onMounted(() => {
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   color: var(--c-primary);
   background: color-mix(in oklch, var(--c-primary-soft), white 28%);
 }
@@ -619,7 +619,7 @@ onMounted(() => {
 }
 
 .cue-row span {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 4px 8px;
   color: var(--c-primary);
   background: var(--c-primary-soft);
@@ -641,8 +641,8 @@ onMounted(() => {
   min-height: 70px;
   padding: 11px 12px;
   border: 1px solid var(--c-border);
-  border-radius: 14px;
-  background: #fff;
+  border-radius: var(--radius);
+  background: var(--c-surface);
   color: var(--c-text);
   text-align: left;
   transition: transform .12s ease, border-color .18s ease, background .18s ease;
@@ -673,7 +673,7 @@ onMounted(() => {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   color: var(--c-primary);
   background: color-mix(in oklch, var(--c-primary-soft), white 34%);
 }
@@ -715,7 +715,7 @@ onMounted(() => {
 }
 
 .role-snapshot span {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 6px 10px;
   color: var(--c-text-soft);
   background: var(--c-surface-muted);

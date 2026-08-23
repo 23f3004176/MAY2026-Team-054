@@ -27,6 +27,8 @@
 
   --radius: 14px;
   --radius-sm: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
   --shadow-sm: 0 1px 2px rgba(20, 24, 50, 0.06);
   --shadow: 0 4px 16px rgba(20, 24, 50, 0.08);
   --shadow-lg: 0 12px 32px rgba(20, 24, 50, 0.14);
@@ -125,7 +127,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .field > span { display: block; font-size: 0.82rem; font-weight: 600; color: var(--c-text-soft); margin-bottom: 6px; }
 .input, .select, .textarea {
   width: 100%; padding: 11px 13px; border: 1px solid var(--c-border);
-  border-radius: var(--radius-sm); background: #fff; color: var(--c-text); outline: none;
+  border-radius: var(--radius-sm); background: var(--c-surface); color: var(--c-text); outline: none;
 }
 .input:focus, .select:focus, .textarea:focus { border-color: var(--c-primary); box-shadow: 0 0 0 3px var(--c-primary-soft); }
 .textarea { resize: vertical; min-height: 90px; }
@@ -153,7 +155,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* ===== badges / pills ===== */
 .badge {
   display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+  padding: 3px 9px; border-radius: var(--radius-pill); font-size: 0.74rem; font-weight: 700;
   background: var(--c-primary-soft); color: var(--c-primary); white-space: nowrap;
 }
 .badge-success { background: var(--c-success-soft); color: var(--c-success); }
@@ -190,22 +192,91 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .empty-state strong { color: var(--c-text); }
 .empty-state svg { color: var(--c-text-faint); }
+/* Status strip. Geometry here, colour from a tone class — every usage picks
+   one, so the same class can't mean "error" on one screen and "saved" on the
+   next. Twelve views used to restyle this locally, three tones deep. */
 .notice-strip {
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid color-mix(in oklch, var(--c-danger), white 74%);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   padding: 10px 12px;
-  color: var(--c-danger);
-  background: var(--c-danger-soft);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
 }
+.notice-strip > svg { flex: none; }
+.notice-strip.error {
+  border-color: color-mix(in oklch, var(--c-danger), white 74%);
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+.notice-strip.success {
+  border-color: color-mix(in oklch, var(--c-success), white 74%);
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+.notice-strip.info {
+  border-color: color-mix(in oklch, var(--c-info), white 74%);
+  background: var(--c-info-soft);
+  color: var(--c-info);
+}
+.notice-strip.warn {
+  border-color: color-mix(in oklch, var(--c-warn), white 74%);
+  background: var(--c-warn-soft);
+  color: var(--c-warn);
+}
+
+/* Inline confirmation — a short "done" pill sitting in a row of controls. */
+.notice-strip.inline {
+  display: inline-flex;
+  width: fit-content;
+  border-radius: var(--radius-pill);
+  padding: 5px 10px;
+  font-size: 0.84rem;
+}
+
+/* Confirmation panel — the centred "action landed" block (icon tile, heading,
+   one line of detail, optional next step). Was three separate
+   implementations: payment done, expense saved, OTP matched. */
+.success-panel {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px 0 4px;
+  text-align: center;
+}
+.success-panel > span {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: var(--radius-lg);
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+.success-panel strong { color: var(--c-text); }
+.success-panel p {
+  max-width: 38ch;
+  margin: 0;
+  color: var(--c-text-soft);
+}
+
+/* Section eyebrow above a heading — was duplicated in 16 views under 16
+   names, in two variants that spaced their icon differently. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  color: var(--c-primary);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
 .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
-.tab { padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 0.86rem; color: var(--c-text-soft); background: #fff; border: 1px solid var(--c-border); white-space: nowrap; }
+.tab { padding: 8px 14px; border-radius: var(--radius-pill); font-weight: 600; font-size: 0.86rem; color: var(--c-text-soft); background: var(--c-surface); border: 1px solid var(--c-border); white-space: nowrap; }
 .tab.active { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
-.progress { height: 8px; border-radius: 999px; background: #eef0f5; overflow: hidden; }
+.progress { height: 8px; border-radius: var(--radius-pill); background: #eef0f5; overflow: hidden; }
 .progress > span {
   display: block;
   height: 100%;
@@ -213,12 +284,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   transition: width 0.32s ease;
 }
 
-.notice-strip,
-.success-strip,
-.save-success,
-.payment-success,
-.verify-success,
-.voted-note {
+.notice-strip {
   animation: status-in 0.18s ease;
 }
 

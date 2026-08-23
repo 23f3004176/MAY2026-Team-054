@@ -121,14 +121,14 @@ onMounted(() => {
       </template>
     </PageHeader>
 
-    <div v-if="data.errors.security" class="notice-strip" role="alert" data-reveal>
+    <div v-if="data.errors.security" class="notice-strip error" role="alert" data-reveal>
       <IconSymbol name="error" :size="18" />
       {{ data.errors.security }}
     </div>
 
     <section class="gate-panel" data-reveal>
       <div>
-        <span class="gate-pill">
+        <span class="eyebrow">
           <IconSymbol name="shield" :size="16" />
           Gate 1 live queue
         </span>
@@ -209,8 +209,8 @@ onMounted(() => {
         </div>
       </div>
 
-      <div v-if="verifySuccess" class="verify-success" role="status">
-        <IconSymbol name="success" :size="34" />
+      <div v-if="verifySuccess" class="success-panel" role="status">
+        <span><IconSymbol name="success" :size="34" /></span>
         <strong>OTP matched</strong>
         <p>{{ verifyTarget.name }} can now be allowed inside after the guard confirms identity.</p>
         <button class="btn btn-success btn-block" type="button" @click="allowInside()">
@@ -240,7 +240,7 @@ onMounted(() => {
     </AppModal>
 
     <AppModal v-if="showAdd" title="Log a walk-in visitor" @close="showAdd = false">
-      <div v-if="logSuccess" class="success-strip" role="status">
+      <div v-if="logSuccess" class="notice-strip success mb-16" role="status">
         <IconSymbol name="success" :size="18" />
         {{ logSuccess }}
       </div>
@@ -301,24 +301,15 @@ onMounted(() => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.gate-pill,
-.visitor-tags,
-.success-strip {
+.visitor-tags {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.gate-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .gate-panel h2 {
@@ -330,7 +321,6 @@ onMounted(() => {
 .queue-head p,
 .visitor-sub,
 .verify-card p,
-.verify-success p,
 .helper,
 .inside-note,
 .demo-code {
@@ -351,7 +341,7 @@ onMounted(() => {
 
 .gate-stats div {
   min-height: 86px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -423,7 +413,7 @@ onMounted(() => {
   gap: 12px;
   align-items: center;
   border: 1px solid var(--c-border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 12px;
   margin-bottom: 14px;
 }
@@ -459,29 +449,6 @@ onMounted(() => {
   margin-top: 10px;
   text-align: center;
   font-size: 0.78rem;
-}
-
-.verify-success {
-  display: grid;
-  place-items: center;
-  gap: 10px;
-  text-align: center;
-  padding: 8px 0 0;
-  color: var(--c-success);
-}
-
-.verify-success p {
-  max-width: 42ch;
-}
-
-.success-strip {
-  margin-bottom: 14px;
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-success-soft);
-  color: var(--c-success);
-  font-size: 0.86rem;
-  font-weight: 700;
 }
 
 @media (min-width: 760px) {
