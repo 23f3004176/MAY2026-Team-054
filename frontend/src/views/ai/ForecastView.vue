@@ -97,7 +97,7 @@ onMounted(() => {
 
     <section class="forecast-hero" data-reveal>
       <div>
-        <span class="forecast-pill">
+        <span class="eyebrow">
           <IconSymbol name="forecast" :size="16" />
           September projection
         </span>
@@ -116,7 +116,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <div v-if="loading" class="notice-strip" role="status" data-reveal>
+    <div v-if="loading" class="notice-strip info" role="status" data-reveal>
       <IconSymbol name="ellipsis" :size="18" />
       Loading forecast...
     </div>
@@ -181,42 +181,19 @@ onMounted(() => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.forecast-pill,
 .forecast-stats,
 .chart-head,
 .legend,
 .legend span,
-.notice-strip,
 .insight-card {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.notice-strip {
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-info-soft);
-  color: var(--c-info);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
-.notice-strip.error {
-  background: var(--c-danger-soft);
-  color: var(--c-danger);
-}
-
-.forecast-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .forecast-hero h2 {
@@ -245,7 +222,7 @@ onMounted(() => {
 .forecast-stats div {
   flex: 1;
   min-height: 86px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -357,7 +334,7 @@ onMounted(() => {
 .insight-card {
   align-items: flex-start;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 16px;
   background: var(--c-surface);
   box-shadow: var(--shadow-sm);

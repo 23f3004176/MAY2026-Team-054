@@ -8,3 +8,10 @@ export function inrShort(n) {
   if (n >= 1000) return '₹' + (n / 1000).toFixed(1) + 'K'
   return '₹' + n
 }
+
+/** "August 2026" for the given date (default: today). Screens used to hardcode
+ *  a month, which silently went stale — the reports and finance headers now
+ *  follow the calendar. */
+export function monthLabel(date = new Date()) {
+  return date.toLocaleString('en-IN', { month: 'long', year: 'numeric' })
+}

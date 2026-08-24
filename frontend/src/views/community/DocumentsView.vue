@@ -87,7 +87,7 @@ onMounted(async () => {
 
     <section class="document-hero" data-reveal>
       <div>
-        <span class="document-pill">
+        <span class="eyebrow">
           <IconSymbol name="document" :size="16" />
           Society repository
         </span>
@@ -101,7 +101,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <div v-if="downloadNotice" class="notice-strip" role="status" data-reveal>
+    <div v-if="downloadNotice" class="notice-strip info" role="status" data-reveal>
       <IconSymbol name="download" :size="18" />
       {{ downloadNotice }}
     </div>
@@ -124,7 +124,7 @@ onMounted(async () => {
         <IconSymbol name="upload" :size="15" />
         {{ uploading ? 'Uploading...' : 'Upload' }}
       </button>
-      <span v-if="uploadNotice" class="inline-success">{{ uploadNotice }}</span>
+      <span v-if="uploadNotice" class="notice-strip success inline">{{ uploadNotice }}</span>
       <span v-if="uploadError" class="field-error">{{ uploadError }}</span>
     </section>
 
@@ -184,24 +184,15 @@ onMounted(async () => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.document-pill,
-.notice-strip,
 .document-meta {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.document-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .document-hero h2 {
@@ -225,7 +216,7 @@ onMounted(async () => {
 
 .document-stat {
   min-height: 92px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -242,38 +233,18 @@ onMounted(async () => {
   font-size: 1.15rem;
 }
 
-.notice-strip {
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-info-soft);
-  color: var(--c-info);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
-.notice-strip.error {
-  background: var(--c-danger-soft);
-  color: var(--c-danger);
-}
-
 .upload-band {
   display: grid;
   gap: 10px;
   align-items: end;
   border: 1px solid var(--c-border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: var(--c-surface);
 }
 
 .field.compact {
   margin: 0;
-}
-
-.inline-success {
-  color: var(--c-success);
-  font-weight: 750;
-  font-size: 0.86rem;
 }
 
 .document-tabs .tab {
@@ -285,7 +256,7 @@ onMounted(async () => {
   min-width: 22px;
   height: 22px;
   place-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in oklch, currentColor, transparent 88%);
   font-size: 0.75rem;
 }
@@ -308,7 +279,7 @@ onMounted(async () => {
   place-items: center;
   gap: 8px;
   border: 1px dashed var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 36px 16px;
   color: var(--c-text-soft);
   text-align: center;

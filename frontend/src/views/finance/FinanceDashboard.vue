@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { gsap } from 'gsap'
 import { useDataStore } from '@/stores/data'
-import { inr, inrShort } from '@/utils/format'
+import { inr, inrShort, monthLabel } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
@@ -50,16 +50,16 @@ onMounted(() => {
       </template>
     </PageHeader>
 
-    <div v-if="data.errors.finance" class="notice-strip" role="alert" data-reveal>
+    <div v-if="data.errors.finance" class="notice-strip error" role="alert" data-reveal>
       <IconSymbol name="error" :size="18" />
       {{ data.errors.finance }}
     </div>
 
     <section class="finance-hero" data-reveal>
       <div>
-        <span class="finance-pill">
+        <span class="eyebrow">
           <IconSymbol name="bank" :size="16" />
-          June 2026 close watch
+          {{ monthLabel() }} close watch
         </span>
         <h2>{{ inrShort(netBalance) }} net operating balance</h2>
         <p>
@@ -220,20 +220,11 @@ onMounted(() => {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
   background:
     radial-gradient(circle at 100% 0%, color-mix(in oklch, var(--c-success-soft), white 16%) 0, transparent 34%),
-    linear-gradient(135deg, var(--c-primary-soft), #fff 66%);
-}
-
-.finance-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
+    linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 66%);
 }
 
 .finance-hero h2 {
@@ -253,7 +244,7 @@ onMounted(() => {
   display: grid;
   align-content: center;
   gap: 11px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgba(255,255,255,0.76);
 }
@@ -339,7 +330,7 @@ onMounted(() => {
   grid-template-columns: 40px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 12px;
   background: var(--c-surface-muted);
 }
@@ -360,7 +351,7 @@ onMounted(() => {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   color: var(--c-primary);
   background: var(--c-primary-soft);
 }

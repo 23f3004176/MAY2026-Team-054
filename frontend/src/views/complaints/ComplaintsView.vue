@@ -139,14 +139,14 @@ onMounted(() => {
       </template>
     </PageHeader>
 
-    <div v-if="data.errors.complaints" class="notice-strip" role="alert" data-reveal>
+    <div v-if="data.errors.complaints" class="notice-strip error" role="alert" data-reveal>
       <IconSymbol name="error" :size="18" />
       {{ data.errors.complaints }}
     </div>
 
     <section class="complaint-hero" data-reveal>
       <div>
-        <span class="complaint-pill">
+        <span class="eyebrow">
           <IconSymbol name="assistant" :size="16" />
           {{ isResident ? 'Resident tracking' : 'Management queue' }}
         </span>
@@ -254,7 +254,7 @@ onMounted(() => {
     </div>
 
     <AppModal v-if="showRaise" title="Raise a complaint" @close="showRaise = false">
-      <div v-if="success" class="success-strip" role="status">
+      <div v-if="success" class="notice-strip success mb-16" role="status">
         <IconSymbol name="success" :size="18" />
         {{ success }}
       </div>
@@ -303,7 +303,7 @@ onMounted(() => {
     </AppModal>
 
     <AppModal v-if="manageTarget" title="Update complaint" @close="manageTarget = null">
-      <div v-if="manageSuccess" class="success-strip" role="status">
+      <div v-if="manageSuccess" class="notice-strip success mb-16" role="status">
         <IconSymbol name="success" :size="18" />
         {{ manageSuccess }}
       </div>
@@ -349,25 +349,16 @@ onMounted(() => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.complaint-pill,
 .complaint-meta,
-.ai-routing,
-.success-strip {
+.ai-routing {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.complaint-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .complaint-hero h2 {
@@ -398,7 +389,7 @@ onMounted(() => {
 
 .complaint-stats div {
   min-height: 86px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -426,7 +417,7 @@ onMounted(() => {
   min-width: 22px;
   height: 22px;
   place-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in oklch, currentColor, transparent 88%);
   font-size: 0.75rem;
 }
@@ -440,7 +431,7 @@ onMounted(() => {
   display: grid;
   gap: 14px;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 16px;
   background: var(--c-surface);
   box-shadow: var(--shadow-sm);
@@ -500,7 +491,7 @@ onMounted(() => {
 .rail-step i {
   display: block;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #eef0f5;
 }
 
@@ -519,7 +510,7 @@ onMounted(() => {
 }
 
 .detail-box {
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 12px;
   background: var(--c-surface-muted);
 }
@@ -538,7 +529,7 @@ onMounted(() => {
 
 .ai-routing {
   align-items: flex-start;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 10px 12px;
   background: var(--c-info-soft);
   color: var(--c-info);
@@ -567,7 +558,7 @@ onMounted(() => {
 .ai-note,
 .manage-summary {
   border: 1px solid var(--c-border);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 12px;
   margin-bottom: 14px;
   background: var(--c-surface-muted);
@@ -586,22 +577,12 @@ onMounted(() => {
   gap: 4px;
 }
 
-.success-strip {
-  margin-bottom: 14px;
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-success-soft);
-  color: var(--c-success);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
 .empty-state {
   display: grid;
   place-items: center;
   gap: 8px;
   border: 1px dashed var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 36px 16px;
   color: var(--c-text-soft);
   text-align: center;

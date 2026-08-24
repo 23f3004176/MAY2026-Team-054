@@ -74,14 +74,14 @@ onMounted(() => {
   <div class="payment-page" ref="pageRef">
     <PageHeader title="Maintenance Bills" sub="Pay pending dues and keep receipts ready for society records." />
 
-    <div v-if="data.errors.finance" class="notice-strip" role="alert" data-reveal>
+    <div v-if="data.errors.finance" class="notice-strip error" role="alert" data-reveal>
       <IconSymbol name="error" :size="18" />
       {{ data.errors.finance }}
     </div>
 
     <section class="payment-hero" data-reveal>
       <div>
-        <span class="payment-pill">
+        <span class="eyebrow">
           <IconSymbol name="payment" :size="16" />
           Resident billing
         </span>
@@ -175,7 +175,7 @@ onMounted(() => {
     </section>
 
     <AppModal v-if="payingId" :title="paymentState === 'done' ? 'Payment successful' : 'Pay maintenance'" @close="closeModal">
-      <div v-if="paymentState === 'done'" class="payment-success" role="status">
+      <div v-if="paymentState === 'done'" class="success-panel" role="status">
         <span><IconSymbol name="success" :size="42" /></span>
         <strong>Payment received</strong>
         <p>{{ selectedDue?.month || 'Maintenance' }} is marked as paid via {{ method }}.</p>
@@ -233,20 +233,11 @@ onMounted(() => {
 .payment-hero {
   display: grid;
   gap: 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
   background:
     radial-gradient(circle at 100% 0%, color-mix(in oklch, var(--c-accent-soft), white 20%) 0, transparent 32%),
-    linear-gradient(135deg, var(--c-primary-soft), #fff 68%);
-}
-
-.payment-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
+    linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 68%);
 }
 
 .payment-hero h2 {
@@ -271,7 +262,7 @@ onMounted(() => {
 .payment-summary div {
   display: grid;
   gap: 2px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 12px;
   background: rgba(255,255,255,0.76);
 }
@@ -307,7 +298,7 @@ onMounted(() => {
   place-items: center;
   min-width: 22px;
   height: 22px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0 6px;
   background: var(--c-surface-muted);
   color: var(--c-text-soft);
@@ -316,7 +307,7 @@ onMounted(() => {
 
 .bill-tabs .tab.active span {
   color: var(--c-primary);
-  background: #fff;
+  background: var(--c-surface);
 }
 
 .bill-head {
@@ -390,7 +381,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 12px;
   margin-bottom: 14px;
   background: var(--c-surface-muted);
@@ -417,10 +408,10 @@ onMounted(() => {
   gap: 10px;
   align-items: center;
   border: 1px solid var(--c-border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 11px;
   color: var(--c-text);
-  background: #fff;
+  background: var(--c-surface);
   text-align: left;
   transition: background .18s ease, border-color .18s ease, transform .12s ease;
 }
@@ -444,35 +435,11 @@ onMounted(() => {
   display: block;
 }
 
-.payment-success {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: 16px 0 4px;
-  text-align: center;
-}
-
-.payment-success > span {
-  display: grid;
-  place-items: center;
-  width: 66px;
-  height: 66px;
-  border-radius: 16px;
-  color: var(--c-success);
-  background: var(--c-success-soft);
-}
-
-.payment-success p {
-  max-width: 38ch;
-  margin: 0;
-  color: var(--c-text-soft);
-}
-
 .receipt-code {
   display: grid;
   gap: 2px;
   width: 100%;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 12px;
   background: var(--c-surface-muted);
 }

@@ -81,14 +81,14 @@ onMounted(() => {
       </template>
     </PageHeader>
 
-    <div v-if="data.errors.security" class="notice-strip" role="alert" data-reveal>
+    <div v-if="data.errors.security" class="notice-strip error" role="alert" data-reveal>
       <IconSymbol name="error" :size="18" />
       {{ data.errors.security }}
     </div>
 
     <section class="courier-panel" data-reveal>
       <div>
-        <span class="courier-pill">
+        <span class="eyebrow">
           <IconSymbol name="courier" :size="16" />
           Gate package desk
         </span>
@@ -107,7 +107,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <div v-if="collectedNotice" class="notice-strip" role="status" data-reveal>
+    <div v-if="collectedNotice" class="notice-strip success" role="status" data-reveal>
       <IconSymbol name="success" :size="18" />
       {{ collectedNotice }}
     </div>
@@ -153,7 +153,7 @@ onMounted(() => {
     </section>
 
     <AppModal v-if="showAdd" title="Log a courier delivery" @close="showAdd = false">
-      <div v-if="success" class="success-strip" role="status">
+      <div v-if="success" class="notice-strip success" role="status">
         <IconSymbol name="success" :size="18" />
         {{ success }}
       </div>
@@ -204,25 +204,15 @@ onMounted(() => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.courier-pill,
-.notification-copy,
-.notice-strip,
-.success-strip {
+.notification-copy {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.courier-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .courier-panel h2 {
@@ -252,7 +242,7 @@ onMounted(() => {
 
 .courier-stats div {
   min-height: 86px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -269,16 +259,6 @@ onMounted(() => {
   margin-top: 12px;
   font-size: 1.55rem;
   font-variant-numeric: tabular-nums;
-}
-
-.notice-strip,
-.success-strip {
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-success-soft);
-  color: var(--c-success);
-  font-size: 0.86rem;
-  font-weight: 700;
 }
 
 .courier-head {
@@ -305,7 +285,7 @@ onMounted(() => {
 
 .notification-copy {
   width: fit-content;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 4px 9px;
   background: var(--c-surface-muted);
 }
@@ -339,10 +319,6 @@ onMounted(() => {
 
 .helper {
   margin: -4px 0 14px;
-}
-
-.success-strip {
-  margin-bottom: 14px;
 }
 
 @media (min-width: 760px) {

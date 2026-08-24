@@ -18,18 +18,23 @@ import json
 import logging
 import re
 from collections import defaultdict
+from datetime import date
 
 from flask import current_app
 
 from app.models import (
     Announcement,
     Complaint,
+    Courier,
     Expense,
     ExpenseCategory,
     MaintenanceBill,
     Payment,
+    Poll,
     Role,
+    Society,
     User,
+    VisitorPass,
 )
 from app.services import ai_client
 from app.utils.errors import AIServiceUnavailableError, ValidationApiError
@@ -118,44 +123,195 @@ def _enforce_scope(reply: str, question: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Chatbot
+# Chatbot — grounding
 # ---------------------------------------------------------------------------
+# The context is a compact fact sheet, not a RAG pipeline. It used to hold a
+# pending-bill count and one announcement title, so anything specific ("dues
+# for December 2025", "when is the AGM") fell outside it and the assistant
+# correctly but uselessly said it didn't know. The tables below are small
+# enough to send whole — a resident has a couple of dozen bills, a society a
+# couple of dozen months — which removes the need to guess what to retrieve.
+_MONTH_ROWS = 24
+_ANNOUNCEMENTS = 3
+_BODY_CHARS = 450
+
+
+def _inr(value) -> str:
+    return f"INR {float(value):,.2f}"
+
+
+def _resident_facts(profile) -> list[str]:
+    lines = []
+    flat = profile.flat.flat_number if profile.flat else "unknown"
+    lines.append(f"Their flat is {flat} ({profile.ownership_type}).")
+
+    bills = (
+        MaintenanceBill.query.filter_by(resident_id=profile.resident_id)
+        .order_by(MaintenanceBill.bill_month.desc())
+        .limit(_MONTH_ROWS)
+        .all()
+    )
+    if bills:
+        outstanding = sum(float(b.amount) for b in bills if b.status != "paid")
+        lines.append(
+            f"Their maintenance bills, newest first (total still unpaid across these: {_inr(outstanding)}):"
+        )
+        for bill in bills:
+            paid = f", paid on {bill.payment.payment_date.date()} by {bill.payment.payment_method}" if bill.payment else ""
+            lines.append(
+                f"  {bill.bill_month}: {_inr(bill.amount)}, {bill.status}, due {bill.due_date}{paid}"
+            )
+    else:
+        lines.append("They have no maintenance bills on record.")
+
+    complaints = (
+        Complaint.query.filter_by(resident_id=profile.resident_id)
+        .order_by(Complaint.created_at.desc())
+        .limit(5)
+        .all()
+    )
+    if complaints:
+        lines.append("Their recent complaints:")
+        for c in complaints:
+            category = c.category.name if c.category else "general"
+            lines.append(
+                f"  #{c.complaint_id} \"{c.title}\" ({category}, {c.priority} priority) — {c.status},"
+                f" raised {c.created_at.date()}"
+            )
+    else:
+        lines.append("They have not raised any complaints.")
+
+    passes = VisitorPass.query.filter_by(resident_id=profile.resident_id).filter(
+        VisitorPass.status.in_(("awaiting", "verified"))
+    ).count()
+    lines.append(f"They have {passes} visitor pass(es) awaiting or verified at the gate.")
+
+    couriers = Courier.query.filter_by(resident_id=profile.resident_id, status="at-gate").count()
+    if couriers:
+        lines.append(f"{couriers} courier(s) for their flat are held at the gate for collection.")
+    return lines
+
+
+def _society_finance_facts() -> list[str]:
+    bills = MaintenanceBill.query.all()
+    if not bills:
+        return ["No maintenance bills have been generated yet."]
+
+    by_month: dict[str, dict[str, float]] = defaultdict(lambda: {"billed": 0.0, "collected": 0.0, "unpaid": 0})
+    for bill in bills:
+        row = by_month[bill.bill_month]
+        row["billed"] += float(bill.amount)
+        if bill.status == "paid":
+            row["collected"] += float(bill.payment.amount_paid) if bill.payment else float(bill.amount)
+        else:
+            row["unpaid"] += 1
+
+    lines = ["Maintenance by month (billed / collected / bills still unpaid), newest first:"]
+    for month in sorted(by_month, reverse=True)[:_MONTH_ROWS]:
+        row = by_month[month]
+        lines.append(
+            f"  {month}: billed {_inr(row['billed'])}, collected {_inr(row['collected'])},"
+            f" {int(row['unpaid'])} unpaid"
+        )
+
+    total_unpaid = sum(float(b.amount) for b in bills if b.status != "paid")
+    defaulters = {b.resident_id for b in bills if b.status != "paid"}
+    lines.append(
+        f"Outstanding overall: {_inr(total_unpaid)} across {len(defaulters)} flat(s) with at least one unpaid bill."
+    )
+
+    expenses = Expense.query.all()
+    if expenses:
+        lines.append(f"Recorded expenses total {_inr(sum(float(e.amount) for e in expenses))}.")
+    return lines
+
+
+def _society_operations_facts() -> list[str]:
+    counts = defaultdict(int)
+    for complaint in Complaint.query.all():
+        counts[complaint.status] += 1
+    if counts:
+        summary = ", ".join(f"{n} {status}" for status, n in sorted(counts.items()))
+        lines = [f"Complaints society-wide: {summary}."]
+    else:
+        lines = ["No complaints have been raised."]
+
+    open_complaints = (
+        Complaint.query.filter(Complaint.status != "resolved")
+        .order_by(Complaint.created_at.desc())
+        .limit(5)
+        .all()
+    )
+    for c in open_complaints:
+        flat = c.resident.flat.flat_number if c.resident and c.resident.flat else "unknown flat"
+        lines.append(
+            f"  #{c.complaint_id} \"{c.title}\" ({flat}, {c.priority} priority) — {c.status}"
+        )
+    return lines
+
+
+def _gate_facts() -> list[str]:
+    inside = VisitorPass.query.filter_by(status="inside").count()
+    awaiting = VisitorPass.query.filter_by(status="awaiting").count()
+    held = Courier.query.filter_by(status="at-gate").count()
+    return [
+        f"At the gate right now: {inside} visitor(s) inside, {awaiting} awaiting OTP verification,"
+        f" {held} courier(s) held for collection."
+    ]
+
+
+def _shared_facts() -> list[str]:
+    lines = []
+    society = Society.query.first()
+    if society:
+        lines.append(f"The society is {society.name} with {society.total_blocks} block(s).")
+
+    announcements = (
+        Announcement.query.order_by(Announcement.created_at.desc()).limit(_ANNOUNCEMENTS).all()
+    )
+    if announcements:
+        lines.append("Recent announcements, newest first:")
+        for ann in announcements:
+            body = " ".join(ann.body.split())[:_BODY_CHARS]
+            lines.append(f"  [{ann.created_at.date()}] \"{ann.title}\": {body}")
+
+    today = date.today()
+    polls = Poll.query.filter(Poll.closes_on >= today).order_by(Poll.closes_on).limit(3).all()
+    for poll in polls:
+        lines.append(f"Open poll closing {poll.closes_on}: \"{poll.question}\".")
+    return lines
+
+
 def chat(message: str, user) -> str:
-    """Lightweight grounding: inject a handful of live facts relevant to the
-    asking user's role, rather than a full RAG pipeline — enough for the
-    assistant to answer 'what are my dues' or 'any open complaints'
-    correctly instead of guessing."""
+    """Grounds the reply in a role-appropriate fact sheet built from live data,
+    so concrete questions ("dues for December 2025", "which complaints are
+    still open") can be answered instead of deflected."""
     role = user.role.role_name if user.role else None
-    context_lines = [f"The user is {user.name}, role: {role}."]
+    context_lines = [
+        f"Today is {date.today():%A, %d %B %Y}.",
+        f"The user is {user.name}, role: {role}.",
+        "All money figures are Indian rupees.",
+    ]
 
     secretary = User.query.join(Role).filter(Role.role_name == "secretary").first()
     if secretary:
         context_lines.append(f"The society secretary is {secretary.name}.")
-        
+
     treasurer = User.query.join(Role).filter(Role.role_name == "treasurer").first()
     if treasurer:
         context_lines.append(f"The society treasurer is {treasurer.name}.")
 
-    if role == "resident" and user.resident_profile:
-        profile = user.resident_profile
-        pending = MaintenanceBill.query.filter_by(resident_id=profile.resident_id, status="pending").all()
-        if pending:
-            total = sum(float(b.amount) for b in pending)
-            context_lines.append(f"They have {len(pending)} pending maintenance bill(s) totalling INR {total:.2f}.")
-        else:
-            context_lines.append("They have no pending maintenance bills.")
+    context_lines += _shared_facts()
 
-        open_complaints = Complaint.query.filter_by(resident_id=profile.resident_id, status="open").count()
-        context_lines.append(f"They have {open_complaints} open complaint(s).")
+    if user.resident_profile:
+        context_lines += _resident_facts(user.resident_profile)
 
-    elif role in ("secretary", "treasurer", "committee"):
-        open_complaints = Complaint.query.filter_by(status="open").count()
-        pending_bills = MaintenanceBill.query.filter_by(status="pending").count()
-        context_lines.append(f"Society-wide: {open_complaints} open complaint(s), {pending_bills} pending bill(s).")
+    if role in ("secretary", "treasurer", "committee"):
+        context_lines += _society_finance_facts()
+        context_lines += _society_operations_facts()
 
-    latest_announcement = Announcement.query.order_by(Announcement.created_at.desc()).first()
-    if latest_announcement:
-        context_lines.append(f"Most recent announcement: \"{latest_announcement.title}\".")
+    if role in ("security", "secretary"):
+        context_lines += _gate_facts()
 
     reply = ai_client.generate_text(
         prompt=f"User question:\n{message}",

@@ -3,12 +3,13 @@ import { computed, onMounted, ref } from 'vue'
 import { gsap } from 'gsap'
 import { useDataStore } from '@/stores/data'
 import { apiRequest } from '@/services/api'
-import { inr } from '@/utils/format'
+import { inr, monthLabel } from '@/utils/format'
 import { renderMarkdown } from '@/utils/markdown'
 import PageHeader from '@/components/PageHeader.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
 
 const data = useDataStore()
+const period = monthLabel()
 const pageRef = ref(null)
 const tab = ref('report')
 const reportState = ref('idle')
@@ -37,8 +38,8 @@ async function genReport() {
     reportState.value = 'ready'
   } catch (error) {
     aiError.value = (error.status === 503 && error.code === 'NETWORK_ERROR')
-      ? 'AI unavailable. Configure GEMINI_API_KEY on the backend to generate report summaries.'
-      : (error.message || 'AI unavailable. Configure GEMINI_API_KEY on the backend to generate report summaries.')
+      ? 'AI unavailable. Configure DEEPSEEK_API_KEY on the backend to generate report summaries.'
+      : (error.message || 'AI unavailable. Configure DEEPSEEK_API_KEY on the backend to generate report summaries.')
     reportState.value = 'idle'
   }
 }
@@ -67,8 +68,8 @@ async function genMom() {
     momState.value = 'ready'
   } catch (error) {
     aiError.value = (error.status === 503 && error.code === 'NETWORK_ERROR')
-      ? 'AI unavailable. Configure GEMINI_API_KEY on the backend to generate meeting minutes.'
-      : (error.message || 'AI unavailable. Configure GEMINI_API_KEY on the backend to generate meeting minutes.')
+      ? 'AI unavailable. Configure DEEPSEEK_API_KEY on the backend to generate meeting minutes.'
+      : (error.message || 'AI unavailable. Configure DEEPSEEK_API_KEY on the backend to generate meeting minutes.')
     momState.value = 'idle'
   }
 }
@@ -96,7 +97,7 @@ onMounted(() => {
 
     <section class="reports-hero" data-reveal>
       <div>
-        <span class="reports-pill">
+        <span class="eyebrow">
           <IconSymbol name="report" :size="16" />
           AI document desk
         </span>
@@ -106,11 +107,11 @@ onMounted(() => {
       <div class="reports-stat">
         <span>Net balance</span>
         <strong>{{ inr(netBalance) }}</strong>
-        <small>June 2026 draft report</small>
+        <small>{{ period }} draft report</small>
       </div>
     </section>
 
-    <div v-if="exportNotice" class="notice-strip" role="status" data-reveal>
+    <div v-if="exportNotice" class="notice-strip info" role="status" data-reveal>
       <IconSymbol name="download" :size="18" />
       {{ exportNotice }}
     </div>
@@ -135,7 +136,7 @@ onMounted(() => {
         <span class="generator-icon">
           <IconSymbol name="report" :size="38" />
         </span>
-        <h3>Generate June 2026 financial report</h3>
+        <h3>Generate {{ period }} financial report</h3>
         <p>AI compiles collection, expenses, category breakdown, defaulters, and a treasurer-ready summary.</p>
         <button class="btn btn-primary" type="button" @click="genReport">
           <IconSymbol name="assistant" :size="17" />
@@ -154,7 +155,7 @@ onMounted(() => {
       <div v-else class="report-card card">
         <div class="report-head">
           <div>
-            <h3>Financial Report — June 2026</h3>
+            <h3>Financial Report — {{ period }}</h3>
             <p><IconSymbol name="assistant" :size="14" /> {{ data.society.name }} · AI-generated draft</p>
           </div>
           <button class="btn btn-sm" type="button" @click="exportFile('Financial report PDF')">
@@ -189,14 +190,14 @@ onMounted(() => {
     <section v-else data-reveal>
       <div v-if="momState !== 'ready'" class="mom-card card">
         <h3>Generate meeting minutes</h3>
-        <p>Paste notes or transcript text. The simulated AI produces summary, decisions, and action items.</p>
+        <p>Paste notes or transcript text. The AI returns a summary, decisions, and action items for review.</p>
         <label class="field" for="mom-transcript">
           <span>Meeting notes or transcript</span>
           <textarea
             id="mom-transcript"
             class="textarea"
             v-model="transcript"
-            placeholder="Paste meeting notes here. A sample MoM will be generated for this V1 demo."
+            placeholder="Paste meeting notes here. Minutes are generated from what you paste."
           ></textarea>
         </label>
         <button class="btn btn-primary btn-block" type="button" :disabled="momState === 'processing'" @click="genMom">
@@ -250,13 +251,11 @@ onMounted(() => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.reports-pill,
-.notice-strip,
 .report-head,
 .report-head p,
 .mom-section h4,
@@ -275,13 +274,6 @@ onMounted(() => {
 .summary-note svg {
   flex: none;
   margin-top: 2px;
-}
-
-.reports-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .reports-hero h2 {
@@ -310,7 +302,7 @@ onMounted(() => {
 
 .reports-stat {
   min-height: 92px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -327,20 +319,6 @@ onMounted(() => {
   display: block;
   margin-top: 12px;
   font-size: 1.2rem;
-}
-
-.notice-strip {
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-info-soft);
-  color: var(--c-info);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
-.notice-strip.error {
-  background: var(--c-danger-soft);
-  color: var(--c-danger);
 }
 
 .report-tabs .tab {
@@ -362,7 +340,7 @@ onMounted(() => {
   height: 68px;
   display: grid;
   place-items: center;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--c-primary-soft);
   color: var(--c-primary);
 }
@@ -397,7 +375,7 @@ onMounted(() => {
 }
 
 .report-metric {
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 12px;
   background: var(--c-surface-muted);
 }
@@ -435,7 +413,7 @@ onMounted(() => {
 
 .summary-note {
   align-items: flex-start;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 10px 12px;
   background: var(--c-primary-soft);
   color: var(--c-primary);
@@ -468,7 +446,7 @@ onMounted(() => {
 .action-row {
   display: grid;
   gap: 3px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 11px 12px;
   background: var(--c-surface-muted);
 }

@@ -48,25 +48,42 @@ How to apply this in V1:
 Use a restrained product palette. Accent color is for primary actions, active
 navigation, focus, selected states, and important semantic signals.
 
-Recommended tokens:
+Implemented tokens (`frontend/src/assets/styles.css`):
 
 | Token | Value | Role |
 | --- | --- | --- |
-| `--color-bg` | `oklch(0.985 0.006 250)` | App background |
-| `--color-surface` | `oklch(1 0 0)` | Cards, panels, dialogs |
-| `--color-surface-muted` | `oklch(0.965 0.008 250)` | Sidebar, subtle panels |
-| `--color-ink` | `oklch(0.18 0.035 255)` | Primary text |
-| `--color-ink-soft` | `oklch(0.43 0.035 255)` | Secondary text |
-| `--color-ink-muted` | `oklch(0.58 0.025 255)` | Metadata |
-| `--color-border` | `oklch(0.9 0.012 250)` | Dividers and control borders |
-| `--color-primary` | `oklch(0.42 0.09 190)` | Civic teal primary |
-| `--color-primary-soft` | `oklch(0.94 0.04 190)` | Selected/hover backgrounds |
-| `--color-accent` | `oklch(0.62 0.13 70)` | Warm ochre accent |
-| `--color-success` | `oklch(0.55 0.13 150)` | Success states |
-| `--color-warning` | `oklch(0.67 0.14 70)` | Warnings and due items |
-| `--color-danger` | `oklch(0.58 0.2 28)` | Errors and destructive states |
-| `--color-info` | `oklch(0.55 0.12 230)` | Informational states |
-| `--color-ring` | `oklch(0.52 0.1 190)` | Focus outline |
+| `--c-bg` | `oklch(0.985 0.006 250)` | App background |
+| `--c-surface` | `oklch(1 0 0)` | Cards, panels, dialogs |
+| `--c-surface-muted` | `oklch(0.965 0.008 250)` | Sidebar, subtle panels |
+| `--c-text` | `oklch(0.18 0.035 255)` | Primary text |
+| `--c-text-soft` | `oklch(0.43 0.035 255)` | Secondary text |
+| `--c-text-faint` | `oklch(0.58 0.025 255)` | Metadata |
+| `--c-border` | `oklch(0.9 0.012 250)` | Dividers and control borders |
+| `--c-primary` | `oklch(0.42 0.09 190)` | Civic teal primary |
+| `--c-primary-dark` | `oklch(0.34 0.08 195)` | Primary hover/pressed |
+| `--c-primary-soft` | `oklch(0.94 0.04 190)` | Selected/hover backgrounds |
+| `--c-accent` | `oklch(0.62 0.13 70)` | Warm ochre accent |
+| `--c-success` | `oklch(0.52 0.13 150)` | Success states |
+| `--c-warn` | `oklch(0.58 0.13 72)` | Warnings and due items |
+| `--c-danger` | `oklch(0.56 0.2 28)` | Errors and destructive states |
+| `--c-info` | `oklch(0.5 0.12 230)` | Informational states |
+| `--c-ring` | `oklch(0.52 0.1 190)` | Focus outline |
+
+Each semantic colour has a `-soft` companion (`--c-success-soft`, `--c-danger-soft`,
+…) for tinted backgrounds — status strips and badges pair the two.
+
+Radii come from a four-step scale, not literal pixels: `--radius-sm` (10px),
+`--radius` (14px), `--radius-lg` (16px), `--radius-pill` (999px).
+
+Shared components live in the same file rather than being restyled per view:
+
+| Class | Use |
+| --- | --- |
+| `.notice-strip` + `.error` / `.success` / `.info` / `.warn` | One-line status strip; the tone class is required |
+| `.notice-strip.inline` | Short inline confirmation pill inside a row of controls |
+| `.success-panel` | Centred "action landed" block: icon tile, heading, one line of detail |
+| `.eyebrow` | Small label above a section heading |
+| `.ai-prose` | Rendered Markdown from AI replies and summaries |
 
 Avoid:
 

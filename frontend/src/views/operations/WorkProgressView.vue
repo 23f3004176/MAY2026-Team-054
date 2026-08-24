@@ -46,7 +46,7 @@ onMounted(async () => {
 
     <section class="work-hero" data-reveal>
       <div>
-        <span class="work-pill">
+        <span class="eyebrow">
           <IconSymbol name="work" :size="16" />
           Project oversight
         </span>
@@ -65,7 +65,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <div v-if="notice" class="notice-strip" role="status" data-reveal>
+    <div v-if="notice" class="notice-strip success" role="status" data-reveal>
       <IconSymbol name="success" :size="18" />
       {{ notice }}
     </div>
@@ -140,13 +140,11 @@ onMounted(async () => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.work-pill,
-.notice-strip,
 .work-top,
 .work-meta,
 .progress-label,
@@ -154,13 +152,6 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.work-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .work-hero h2 {
@@ -189,7 +180,7 @@ onMounted(async () => {
 
 .work-stats div {
   min-height: 86px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -207,20 +198,6 @@ onMounted(async () => {
   font-variant-numeric: tabular-nums;
 }
 
-.notice-strip {
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-success-soft);
-  color: var(--c-success);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
-.notice-strip.error {
-  background: var(--c-danger-soft);
-  color: var(--c-danger);
-}
-
 .work-list {
   display: grid;
   gap: 12px;
@@ -230,14 +207,14 @@ onMounted(async () => {
   display: grid;
   gap: 14px;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 16px;
   background: var(--c-surface);
   box-shadow: var(--shadow-sm);
 }
 
 .work-card.completed {
-  background: linear-gradient(135deg, var(--c-success-soft), #fff 70%);
+  background: linear-gradient(135deg, var(--c-success-soft), var(--c-surface) 70%);
 }
 
 .work-top {
@@ -287,8 +264,8 @@ onMounted(async () => {
   min-height: 44px;
   padding: 6px 8px;
   border: 1px solid var(--c-border);
-  border-radius: 10px;
-  background: #fff;
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
   color: var(--c-text-soft);
   font-size: 0.78rem;
   font-weight: 750;

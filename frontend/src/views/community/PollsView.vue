@@ -114,7 +114,7 @@ onMounted(async () => {
 
     <section class="poll-hero" data-reveal>
       <div>
-        <span class="poll-pill">
+        <span class="eyebrow">
           <IconSymbol name="poll" :size="16" />
           Community voting
         </span>
@@ -133,7 +133,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <div v-if="voteNotice" class="notice-strip" role="status" data-reveal>
+    <div v-if="voteNotice" class="notice-strip success" role="status" data-reveal>
       <IconSymbol name="success" :size="18" />
       {{ voteNotice }}
     </div>
@@ -181,7 +181,7 @@ onMounted(async () => {
           </button>
         </div>
 
-        <p v-if="poll.voted" class="voted-note">
+        <p v-if="poll.voted" class="notice-strip success inline">
           <IconSymbol name="success" :size="16" />
           You voted in this poll.
         </p>
@@ -204,7 +204,7 @@ onMounted(async () => {
     </div>
 
     <AppModal v-if="showAdd" title="Create a poll" @close="showAdd = false">
-      <div v-if="createSuccess" class="success-strip" role="status">
+      <div v-if="createSuccess" class="notice-strip success" role="status">
         <IconSymbol name="success" :size="18" />
         {{ createSuccess }}
       </div>
@@ -279,36 +279,20 @@ onMounted(async () => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.poll-pill,
 .poll-meta,
-.notice-strip,
-.close-poll,
-.voted-note,
-.success-strip {
+.close-poll {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.notice-strip.error {
-  background: var(--c-danger-soft);
-  color: var(--c-danger);
-}
-
 .close-poll {
   justify-self: flex-start;
-}
-
-.poll-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .poll-hero h2 {
@@ -337,7 +321,7 @@ onMounted(async () => {
 
 .poll-stats div {
   min-height: 86px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -355,16 +339,6 @@ onMounted(async () => {
   font-variant-numeric: tabular-nums;
 }
 
-.notice-strip,
-.success-strip {
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-success-soft);
-  color: var(--c-success);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
 .poll-list {
   display: grid;
   gap: 12px;
@@ -374,7 +348,7 @@ onMounted(async () => {
   display: grid;
   gap: 12px;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 16px;
   background: var(--c-surface);
   box-shadow: var(--shadow-sm);
@@ -405,7 +379,7 @@ onMounted(async () => {
   min-height: 48px;
   overflow: hidden;
   border: 1px solid var(--c-border);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 0;
   background: var(--c-surface);
   color: var(--c-text);
@@ -444,16 +418,6 @@ onMounted(async () => {
   font-variant-numeric: tabular-nums;
 }
 
-.voted-note {
-  width: fit-content;
-  border-radius: 999px;
-  padding: 5px 10px;
-  background: var(--c-success-soft);
-  color: var(--c-success);
-  font-size: 0.84rem;
-  font-weight: 750;
-}
-
 .field > span,
 .option-field legend {
   display: block;
@@ -489,7 +453,7 @@ onMounted(async () => {
   place-items: center;
   gap: 8px;
   border: 1px dashed var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 36px 16px;
   color: var(--c-text-soft);
   text-align: center;
