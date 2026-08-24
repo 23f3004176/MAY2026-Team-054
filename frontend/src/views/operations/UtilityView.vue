@@ -62,7 +62,7 @@ onMounted(async () => {
 
     <section class="utility-hero" data-reveal>
       <div>
-        <span class="utility-pill">
+        <span class="eyebrow">
           <IconSymbol name="utility" :size="16" />
           {{ currentMonth }} readings
         </span>
@@ -81,7 +81,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <div v-if="readingNotice" class="notice-strip" role="status" data-reveal>
+    <div v-if="readingNotice" class="notice-strip success" role="status" data-reveal>
       <IconSymbol name="success" :size="18" />
       {{ readingNotice }}
     </div>
@@ -155,26 +155,17 @@ onMounted(async () => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.utility-pill,
-.notice-strip,
 .meter-top,
 .meter-footer,
 .meter-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.utility-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .utility-hero h2 {
@@ -202,7 +193,7 @@ onMounted(async () => {
 
 .utility-stats div {
   min-height: 86px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -219,20 +210,6 @@ onMounted(async () => {
   font-variant-numeric: tabular-nums;
 }
 
-.notice-strip {
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-success-soft);
-  color: var(--c-success);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
-.notice-strip.error {
-  background: var(--c-danger-soft);
-  color: var(--c-danger);
-}
-
 .meter-grid {
   display: grid;
   gap: 14px;
@@ -243,7 +220,7 @@ onMounted(async () => {
   display: grid;
   gap: 16px;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 16px;
   background: var(--c-surface);
   box-shadow: var(--shadow-sm);
@@ -266,7 +243,7 @@ onMounted(async () => {
   display: grid;
   gap: 5px;
   min-height: 74px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 12px;
   background: var(--c-surface-muted);
 }

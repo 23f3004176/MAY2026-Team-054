@@ -20,13 +20,28 @@ const inView = ref(false)
 let observer
 let completionTimer
 
-const segments = computed(() => {
+// Word wrappers keep letter-level animation from wrapping mid-word, and the
+// spaces between them are real text nodes so line breaks land where they
+// would in ordinary prose.
+const words = computed(() => {
   if (!props.text) return []
-  if (props.animateBy === 'letters') return props.text.split('')
-  return props.text.split(' ')
+  return props.text.split(' ').map((word) => (
+    props.animateBy === 'letters' ? Array.from(word) : [word]
+  ))
 })
 
+const segments = computed(() => words.value.flat())
+
 const yOffset = computed(() => (props.direction === 'bottom' ? '18px' : '-18px'))
+
+const segmentOffsets = computed(() => {
+  let running = 0
+  return words.value.map((word) => {
+    const start = running
+    running += word.length
+    return start
+  })
+})
 
 function finishAfterAnimation() {
   window.clearTimeout(completionTimer)
@@ -72,26 +87,31 @@ onBeforeUnmount(() => {
     :aria-label="text"
     v-bind="$attrs"
   >
-    <span
-      v-for="(segment, index) in segments"
-      :key="`${segment}-${index}`"
-      class="blur-text__segment"
-      :style="{
-        '--bt-delay': `${index * delay}ms`,
-        '--bt-duration': `${stepDuration}s`,
-        '--bt-y': yOffset,
-      }"
-      aria-hidden="true"
-    >
-      {{ segment === ' ' ? '\u00A0' : segment }}<template v-if="animateBy === 'words' && index < segments.length - 1">&nbsp;</template>
-    </span>
+    <template v-for="(word, wordIndex) in words" :key="`w-${wordIndex}`">
+      <span class="blur-text__word" aria-hidden="true">
+        <span
+          v-for="(segment, index) in word"
+          :key="`${segment}-${index}`"
+          class="blur-text__segment"
+          :style="{
+            '--bt-delay': `${(segmentOffsets[wordIndex] + index) * delay}ms`,
+            '--bt-duration': `${stepDuration}s`,
+            '--bt-y': yOffset,
+          }"
+        >{{ segment }}</span>
+      </span><template v-if="wordIndex < words.length - 1">{{ ' ' }}</template>
+    </template>
   </component>
 </template>
 
 <style scoped>
 .blur-text {
-  display: flex;
-  flex-wrap: wrap;
+  display: block;
+}
+
+.blur-text__word {
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .blur-text__segment {

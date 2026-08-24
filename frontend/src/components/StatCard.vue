@@ -25,7 +25,7 @@ defineProps({
 
 <style scoped>
 .stat { display: flex; align-items: flex-start; gap: 12px; }
-.stat-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--c-primary-soft); color: var(--c-primary); }
+.stat-ico { width: 44px; height: 44px; border-radius: var(--radius-sm); display: grid; place-items: center; flex: none; background: var(--c-primary-soft); color: var(--c-primary); }
 .stat-value { font-size: 1.4rem; font-weight: 800; line-height: 1.1; }
 .stat-label { font-size: 0.82rem; color: var(--c-text-soft); margin-top: 2px; }
 .stat-sub { font-size: 0.74rem; color: var(--c-text-faint); margin-top: 4px; }

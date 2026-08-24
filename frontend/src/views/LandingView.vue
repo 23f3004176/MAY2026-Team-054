@@ -12,6 +12,13 @@ gsap.registerPlugin(ScrollTrigger)
 const pageRef = ref(null)
 let landingContext
 
+// The hero art is still fetched from an external CDN (see PR notes): if it
+// is blocked or the demo runs offline, drop the <img> so the panel falls back
+// to its dark background instead of showing broken-image chrome.
+function hideBrokenImage(event) {
+  event.target.remove()
+}
+
 const apartmentHero =
   'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=80'
 const apartmentDetail =
@@ -36,7 +43,7 @@ const workspaces = [
   {
     icon: 'assistant',
     title: 'AI reports',
-    text: 'Generate reviewable summaries without pretending V1 has live AI.',
+    text: 'Generate reviewable finance summaries and meeting minutes from live society data.',
   },
 ]
 
@@ -162,6 +169,7 @@ onBeforeUnmount(() => {
         <img
           :src="apartmentHero"
           alt="Apartment towers seen from a residential street"
+          @error="hideBrokenImage"
           width="1600"
           height="1067"
           fetchpriority="high"
@@ -213,6 +221,7 @@ onBeforeUnmount(() => {
           <img
             :src="apartmentDetail"
             alt="Modern apartment building exterior"
+            @error="hideBrokenImage"
             width="1200"
             height="800"
             loading="lazy"
@@ -313,7 +322,7 @@ onBeforeUnmount(() => {
   min-height: 58px;
   margin: 12px auto 0;
   padding: 8px 10px 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: white;
   background: oklch(0.18 0.035 255 / 0.94);
 }
@@ -340,7 +349,7 @@ onBeforeUnmount(() => {
   place-items: center;
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
 }
 
 .brand-glyph {
@@ -359,7 +368,7 @@ onBeforeUnmount(() => {
 .nav-links a {
   min-height: 38px;
   padding: 10px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: rgba(255, 255, 255, 0.78);
   font-size: 0.88rem;
   font-weight: 700;
@@ -373,7 +382,7 @@ onBeforeUnmount(() => {
 .nav-login {
   min-width: 94px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--c-primary-dark);
   background: white;
 }
@@ -409,7 +418,7 @@ onBeforeUnmount(() => {
   height: clamp(34px, 4.8vw, 60px);
   margin: 0 0.03em;
   border: 2px solid white;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   vertical-align: middle;
   background-image: url('https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=360&q=70');
   background-size: cover;
@@ -434,7 +443,7 @@ onBeforeUnmount(() => {
 
 .landing-btn {
   min-width: 150px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 13px 18px;
   transition: transform 0.16s ease, background 0.2s ease, color 0.2s ease;
 }
@@ -461,7 +470,7 @@ onBeforeUnmount(() => {
   position: relative;
   overflow: hidden;
   min-height: 360px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: oklch(0.19 0.035 255);
   isolation: isolate;
 }
@@ -491,7 +500,7 @@ onBeforeUnmount(() => {
   gap: 5px;
   width: min(270px, calc(100% - 36px));
   padding: 14px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   color: white;
   background: rgba(8, 31, 36, 0.86);
 }
@@ -572,12 +581,13 @@ onBeforeUnmount(() => {
   min-height: 188px;
   padding: 18px;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--c-surface);
 }
 
 .apartment-card {
   min-height: 360px;
+  background: oklch(0.19 0.035 255);
   color: white;
 }
 
@@ -649,7 +659,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   min-height: 190px;
   padding: 18px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   color: white;
   background:
     radial-gradient(circle at 85% 10%, rgba(255, 255, 255, 0.14), transparent 9rem),
@@ -682,7 +692,7 @@ onBeforeUnmount(() => {
   width: min(1120px, calc(100% - 32px));
   margin: 18px auto 36px;
   padding: 54px 22px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   text-align: center;
   color: white;
   background:

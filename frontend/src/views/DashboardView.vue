@@ -223,7 +223,7 @@ onMounted(() => {
   <div class="dashboard-page" ref="dashboardRef">
     <section class="dashboard-hero" :class="`tone-${roleConfig.tone}`" data-reveal>
       <div class="hero-copy">
-        <span class="role-pill">
+        <span class="eyebrow">
           <IconSymbol :name="profile.icon" :size="16" />
           <ShinyText
             :text="roleConfig.label"
@@ -650,7 +650,7 @@ onMounted(() => {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
   color: var(--c-text);
   background:
@@ -666,15 +666,6 @@ onMounted(() => {
 
 .hero-copy {
   min-width: 0;
-}
-
-.role-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .dashboard-title {
@@ -702,7 +693,7 @@ onMounted(() => {
   display: grid;
   align-content: center;
   gap: 4px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgba(255,255,255,0.74);
 }
@@ -724,7 +715,7 @@ onMounted(() => {
 .bar,
 .progress {
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in oklch, var(--c-border), white 44%);
 }
 
@@ -753,7 +744,7 @@ onMounted(() => {
 .side-panel {
   min-width: 0;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 16px;
   background: var(--c-surface);
 }
@@ -802,10 +793,10 @@ onMounted(() => {
   gap: 12px;
   min-height: 70px;
   border: 1px solid var(--c-border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 10px;
   color: var(--c-text);
-  background: #fff;
+  background: var(--c-surface);
   text-align: left;
   transition: transform .12s ease, border-color .18s ease, background .18s ease;
 }
@@ -827,7 +818,7 @@ onMounted(() => {
   flex: none;
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   color: var(--c-primary);
   background: var(--c-primary-soft);
 }
@@ -883,7 +874,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 12px;
   background: var(--c-surface-muted);
 }
@@ -907,7 +898,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   color: var(--c-success);
   background: var(--c-success-soft);
@@ -924,7 +915,7 @@ onMounted(() => {
 .mini-panel {
   display: grid;
   gap: 8px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 12px;
   background: var(--c-surface-muted);
 }
@@ -1000,7 +991,7 @@ onMounted(() => {
 .decision-card {
   display: grid;
   gap: 8px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: var(--c-surface-muted);
 }

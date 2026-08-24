@@ -79,14 +79,14 @@ onMounted(() => {
       </template>
     </PageHeader>
 
-    <div v-if="data.errors.security" class="notice-strip" role="alert" data-reveal>
+    <div v-if="data.errors.security" class="notice-strip error" role="alert" data-reveal>
       <IconSymbol name="error" :size="18" />
       {{ data.errors.security }}
     </div>
 
     <section class="pass-summary" data-reveal>
       <div>
-        <span class="summary-pill">
+        <span class="eyebrow">
           <IconSymbol name="visitorApproved" :size="16" />
           Resident access
         </span>
@@ -142,7 +142,7 @@ onMounted(() => {
     </div>
 
     <AppModal v-if="showAdd" title="Pre-approve a visitor" @close="showAdd = false">
-      <div v-if="success" class="success-strip" role="status">
+      <div v-if="success" class="notice-strip success mb-16" role="status">
         <IconSymbol name="success" :size="18" />
         {{ success }}
       </div>
@@ -210,25 +210,16 @@ onMounted(() => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.summary-pill,
 .pass-top,
-.success-strip,
 .check-row {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.summary-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .pass-summary h2 {
@@ -257,7 +248,7 @@ onMounted(() => {
 
 .summary-grid div {
   min-height: 86px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -285,7 +276,7 @@ onMounted(() => {
   display: grid;
   gap: 10px;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 16px;
   background: var(--c-surface);
   box-shadow: var(--shadow-sm);
@@ -301,7 +292,7 @@ onMounted(() => {
 
 .pass-code {
   width: fit-content;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 9px 12px;
   background: var(--c-primary-soft);
   color: var(--c-primary);
@@ -319,7 +310,7 @@ onMounted(() => {
 }
 
 .pass-meta div {
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 10px;
   background: var(--c-surface-muted);
 }
@@ -361,7 +352,7 @@ onMounted(() => {
   align-items: flex-start;
   margin: 4px 0 16px;
   border: 1px solid var(--c-border);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 12px;
 }
 
@@ -377,22 +368,12 @@ onMounted(() => {
   gap: 2px;
 }
 
-.success-strip {
-  margin-bottom: 14px;
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-success-soft);
-  color: var(--c-success);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
 .empty {
   display: grid;
   place-items: center;
   gap: 8px;
   border: 1px dashed var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 36px 16px;
   color: var(--c-text-soft);
   text-align: center;

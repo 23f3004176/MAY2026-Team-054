@@ -122,7 +122,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <div v-if="notice" class="notice-strip" role="status">
+    <div v-if="notice" class="notice-strip success" role="status">
       <IconSymbol name="success" :size="18" />
       {{ notice }}
     </div>
@@ -259,7 +259,7 @@ onMounted(() => {
 .setup-summary div {
   min-height: 88px;
   border: 1px solid var(--c-border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: var(--c-surface);
 }
@@ -274,23 +274,6 @@ onMounted(() => {
   display: block;
   margin-top: 10px;
   font-size: 1.5rem;
-}
-
-.notice-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-success-soft);
-  color: var(--c-success);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
-.notice-strip.error {
-  background: var(--c-danger-soft);
-  color: var(--c-danger);
 }
 
 .setup-grid {

@@ -120,7 +120,7 @@ onMounted(() => {
       </template>
     </PageHeader>
 
-    <div v-if="data.errors.finance" class="notice-strip" role="alert" data-reveal>
+    <div v-if="data.errors.finance" class="notice-strip error" role="alert" data-reveal>
       <IconSymbol name="error" :size="18" />
       {{ data.errors.finance }}
     </div>
@@ -206,7 +206,7 @@ onMounted(() => {
     </section>
 
     <AppModal v-if="showAdd" :title="saveState === 'saved' ? 'Expense saved' : 'Record expense'" @close="showAdd = false">
-      <div v-if="saveState === 'saved'" class="save-success" role="status">
+      <div v-if="saveState === 'saved'" class="success-panel" role="status">
         <span><IconSymbol name="success" :size="42" /></span>
         <strong>Expense recorded</strong>
         <p>The finance list has been updated from the backend.</p>
@@ -300,7 +300,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 14px;
   background: var(--c-surface);
 }
@@ -310,7 +310,7 @@ onMounted(() => {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   color: var(--c-primary);
   background: var(--c-primary-soft);
 }
@@ -348,7 +348,7 @@ onMounted(() => {
   place-items: center;
   min-width: 22px;
   height: 22px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0 6px;
   background: var(--c-surface-muted);
   color: var(--c-text-soft);
@@ -357,7 +357,7 @@ onMounted(() => {
 
 .tab.active span {
   color: var(--c-primary);
-  background: #fff;
+  background: var(--c-surface);
 }
 
 .list-head {
@@ -461,36 +461,12 @@ onMounted(() => {
   display: flex;
   gap: 9px;
   align-items: flex-start;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 12px;
   color: var(--c-info);
   background: var(--c-info-soft);
   font-size: 0.82rem;
   font-weight: 700;
-}
-
-.save-success {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 24px 0 18px;
-  text-align: center;
-}
-
-.save-success span {
-  display: grid;
-  place-items: center;
-  width: 66px;
-  height: 66px;
-  border-radius: 16px;
-  color: var(--c-success);
-  background: var(--c-success-soft);
-}
-
-.save-success p {
-  max-width: 38ch;
-  margin: 0;
-  color: var(--c-text-soft);
 }
 
 @media (max-width: 560px) {

@@ -2,12 +2,12 @@
 import { nextTick, onMounted, ref } from 'vue'
 import { gsap } from 'gsap'
 import { apiRequest } from '@/services/api'
+import { renderMarkdown } from '@/utils/markdown'
 import PageHeader from '@/components/PageHeader.vue'
 import IconSymbol from '@/components/IconSymbol.vue'
 
 const input = ref('')
 const typing = ref(false)
-const unavailable = ref('')
 const scroller = ref(null)
 const pageRef = ref(null)
 const messages = ref([
@@ -21,7 +21,9 @@ const suggestions = [
   'How do I pre-approve a visitor?',
   'What complaints are open?',
   'When is the AGM?',
-  'Clubhouse timings?',
+  // No amenity timings exist in the data model, so that chip only ever led to
+  // a dead end; announcements are something the assistant can actually answer.
+  'What was the last announcement?',
 ]
 
 async function send(text) {
@@ -30,7 +32,6 @@ async function send(text) {
 
   messages.value.push({ from: 'user', text: question })
   input.value = ''
-  unavailable.value = ''
   await scroll()
   typing.value = true
   try {
@@ -41,9 +42,8 @@ async function send(text) {
     messages.value.push({ from: 'bot', text: result.data.reply })
   } catch (error) {
     const message = (error.status === 503 && error.code === 'NETWORK_ERROR')
-      ? 'AI unavailable. Configure GEMINI_API_KEY on the backend to enable live assistant replies.'
-      : (error.message || 'AI unavailable. Configure GEMINI_API_KEY on the backend to enable live assistant replies.')
-    unavailable.value = message
+      ? 'AI unavailable. Configure DEEPSEEK_API_KEY on the backend to enable live assistant replies.'
+      : (error.message || 'AI unavailable. Configure DEEPSEEK_API_KEY on the backend to enable live assistant replies.')
     messages.value.push({ from: 'bot', text: message })
   } finally {
     typing.value = false
@@ -83,18 +83,19 @@ onMounted(() => {
       </div>
     </section>
 
-    <div v-if="unavailable" class="notice-strip ai-unavailable" role="status" data-reveal>
-      <IconSymbol name="error" :size="18" />
-      {{ unavailable }}
-    </div>
-
     <section class="chat-panel" data-reveal>
       <div ref="scroller" class="chat-body" aria-live="polite" aria-label="Conversation">
         <div v-for="(message, index) in messages" :key="index" class="msg" :class="message.from">
           <span v-if="message.from === 'bot'" class="msg-avatar">
             <IconSymbol name="assistant" :size="15" />
           </span>
-          <div class="bubble">{{ message.text }}</div>
+          <!-- Bot replies arrive as Markdown; renderMarkdown escapes first, so this is safe. -->
+          <div
+            v-if="message.from === 'bot'"
+            class="bubble ai-prose"
+            v-html="renderMarkdown(message.text)"
+          ></div>
+          <div v-else class="bubble">{{ message.text }}</div>
         </div>
         <div v-if="typing" class="msg bot" role="status">
           <span class="msg-avatar"><IconSymbol name="assistant" :size="15" /></span>
@@ -150,18 +151,6 @@ onMounted(() => {
   font-size: 0.9rem;
 }
 
-.notice-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-danger-soft);
-  color: var(--c-danger);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
 .bot-avatar,
 .msg-avatar {
   display: grid;
@@ -174,13 +163,13 @@ onMounted(() => {
 .bot-avatar {
   width: 46px;
   height: 46px;
-  border-radius: 14px;
+  border-radius: var(--radius);
 }
 
 .msg-avatar {
   width: 28px;
   height: 28px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   margin-top: 3px;
 }
 
@@ -188,7 +177,7 @@ onMounted(() => {
   display: grid;
   min-height: min(620px, calc(100vh - var(--header-h) - var(--nav-h) - 180px));
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--c-surface);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
@@ -202,7 +191,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  background: linear-gradient(180deg, var(--c-surface-muted), #fff 36%);
+  background: linear-gradient(180deg, var(--c-surface-muted), var(--c-surface) 36%);
 }
 
 .msg {
@@ -216,8 +205,11 @@ onMounted(() => {
 }
 
 .bubble {
+  /* min-width:0 so a wide code block scrolls inside the bubble instead of
+     stretching it past max-width (flex items default to min-width:auto). */
+  min-width: 0;
   max-width: min(78%, 680px);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 11px 14px;
   font-size: 0.92rem;
   line-height: 1.46;
@@ -226,7 +218,7 @@ onMounted(() => {
 .msg.bot .bubble {
   border: 1px solid var(--c-border);
   border-bottom-left-radius: 5px;
-  background: #fff;
+  background: var(--c-surface);
 }
 
 .msg.user .bubble {
@@ -245,7 +237,7 @@ onMounted(() => {
 .typing span {
   width: 7px;
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--c-text-faint);
   animation: blink 1s infinite;
 }
@@ -264,9 +256,9 @@ onMounted(() => {
   flex: none;
   min-height: 44px;
   border: 1px solid var(--c-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 7px 12px;
-  background: #fff;
+  background: var(--c-surface);
   color: var(--c-primary);
   font-size: 0.82rem;
   font-weight: 700;

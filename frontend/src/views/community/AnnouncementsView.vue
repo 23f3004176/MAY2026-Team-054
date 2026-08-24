@@ -102,7 +102,7 @@ onMounted(async () => {
 
     <section class="announce-hero" data-reveal>
       <div>
-        <span class="announce-pill">
+        <span class="eyebrow">
           <IconSymbol name="pin" :size="16" />
           Community board
         </span>
@@ -156,7 +156,7 @@ onMounted(async () => {
     </div>
 
     <AppModal v-if="showAdd" :title="editing ? 'Edit announcement' : 'Post announcement'" @close="showAdd = false">
-      <div v-if="success" class="success-strip" role="status">
+      <div v-if="success" class="notice-strip success mb-16" role="status">
         <IconSymbol name="success" :size="18" />
         {{ success }}
       </div>
@@ -211,16 +211,14 @@ onMounted(async () => {
   display: grid;
   gap: 16px;
   border: 1px solid color-mix(in oklch, var(--c-primary), white 74%);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
-  background: linear-gradient(135deg, var(--c-primary-soft), #fff 72%);
+  background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 72%);
 }
 
-.announce-pill,
 .announcement-top,
 .announcement-meta,
-.announcement-actions,
-.success-strip {
+.announcement-actions {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -229,18 +227,6 @@ onMounted(async () => {
 .announcement-actions {
   justify-content: flex-end;
   flex-wrap: wrap;
-}
-
-.notice-strip.error {
-  background: var(--c-danger-soft);
-  color: var(--c-danger);
-}
-
-.announce-pill {
-  width: fit-content;
-  color: var(--c-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .announce-hero h2 {
@@ -265,7 +251,7 @@ onMounted(async () => {
 
 .announce-stat {
   min-height: 92px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   background: rgb(255 255 255 / 0.72);
 }
@@ -291,7 +277,7 @@ onMounted(async () => {
   display: grid;
   gap: 12px;
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 16px;
   background: var(--c-surface);
   box-shadow: var(--shadow-sm);
@@ -299,7 +285,7 @@ onMounted(async () => {
 
 .announcement-card.pinned {
   border-color: color-mix(in oklch, var(--c-warn), white 42%);
-  background: linear-gradient(135deg, var(--c-warn-soft), #fff 76%);
+  background: linear-gradient(135deg, var(--c-warn-soft), var(--c-surface) 76%);
 }
 
 .announcement-top {
@@ -342,16 +328,6 @@ onMounted(async () => {
   font-weight: 700;
 }
 
-.success-strip {
-  margin-bottom: 14px;
-  border-radius: 12px;
-  padding: 11px 12px;
-  background: var(--c-success-soft);
-  color: var(--c-success);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
 .field-checkbox {
   display: flex;
   align-items: center;
@@ -373,7 +349,7 @@ onMounted(async () => {
   place-items: center;
   gap: 8px;
   border: 1px dashed var(--c-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 36px 16px;
   color: var(--c-text-soft);
   text-align: center;
